@@ -1,0 +1,31 @@
+# Render Blueprint dùng Neon (Postgres). Ảnh lưu trong database nên không cần ổ đĩa.
+services:
+  - type: web
+    name: class-memories
+    runtime: python
+    plan: free               # có thể nâng lên starter để web không bị "ngủ" khi vắng khách
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: DATABASE_URL
+        sync: false          # dán chuỗi kết nối Neon (bản pooled, có "-pooler" trong host)
+      - key: CLASS_ADMIN_PASSWORD
+        sync: false
+  - type: web
+    name: class-web
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: cd web && npm install --no-audit --no-fund && npm run build
+    startCommand: cd web && npm start
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: BACKEND_URL
+        sync: false          # địa chỉ của service class-memories, ví dụ https://class-memories-xxxx.onrender.com

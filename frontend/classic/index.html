@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kỷ yếu điện tử của lớp</title>
+<meta name="description" content="Kỷ yếu điện tử: ảnh, bạn bè, thầy cô và những lời nhắn của lớp."><meta name="theme-color" content="#e0212f"><link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#memories">Bỏ qua phần đầu trang</a><noscript><p style="padding:20px">Trang cần bật JavaScript để hiển thị kỷ yếu.</p></noscript>
+<header class="cover">
+  <nav><a href="#memories">kỷ niệm</a><a href="#timeline">thời khóa biểu</a><a href="#people">điểm danh</a><a href="#capsule">hộp thời gian</a><a href="#guestbook">lưu bút</a></nav>
+  <div class="label"><p>Vở: <b>Thanh xuân</b></p><p>Lớp: <b id="clsName">………………</b></p><p>Họ tên: <b>Cả lớp mình</b></p></div>
+  <h1 id="top">We were here.</h1>
+  <p class="young">We were young.</p>
+  <p class="tag" id="tag"></p><p class="since" id="since"></p>
+  <button class="btn rand" id="rand">Lật ngẫu nhiên một kỷ niệm</button>
+  <div class="desk" id="desk" aria-label="Ảnh mới nhất, kéo để sắp xếp"></div>
+</header>
+<section class="reel" id="reel" aria-label="Cuộn phim kỷ niệm">
+  <div class="spool l" aria-hidden="true"></div><div class="spool r" aria-hidden="true"></div>
+  <div class="gate"><div class="strip" id="strip"></div></div>
+  <canvas id="grain" aria-hidden="true"></canvas><div class="flick" aria-hidden="true"></div><div class="vig" aria-hidden="true"></div>
+  <p class="hintf">Rê chuột để dừng phim. Bấm một khung để xem lớn.</p>
+</section>
+<nav class="sidetabs" id="side" aria-label="Mục lục"></nav>
+<main class="paper">
+  <section id="memories"><h2 data-note="10 điểm!">Kỷ niệm</h2>
+    <label class="filter">Nhóm ảnh <select id="cat"></select></label>
+    <div class="grid" id="grid"></div></section>
+  <section id="timeline"><h2 data-note="nhớ học bài">Thời khóa biểu</h2><ol class="tl" id="tl"></ol></section>
+  <section id="stories"><h2 data-note="kinh điển">Câu chuyện lớp</h2><div class="clips" id="clips"></div></section>
+  <section id="people"><h2 data-note="có mặt!">Điểm danh</h2>
+    <p class="hint">Bấm vào tên để điểm danh.</p>
+    <div class="bar"><div class="tabs"><button class="on" data-role="student">Bạn học</button><button data-role="teacher">Thầy cô</button></div>
+    <input id="q" type="search" placeholder="Tìm theo tên hoặc biệt danh" aria-label="Tìm thành viên"></div>
+    <ul class="roster" id="roster"></ul></section>
+  <section id="capsule"><h2 data-note="đừng mở sớm">Hộp thời gian</h2>
+    <div class="two"><form id="capForm"><p class="hint">Viết một lá thư, chọn ngày mở. Đến ngày đó, cả lớp sẽ đọc được.</p>
+      <input name="name" placeholder="Tên của bạn" maxlength="40" required>
+      <textarea name="text" placeholder="Bạn muốn nói gì với tương lai?" maxlength="500" rows="4" required></textarea>
+      <label>Ngày mở <input name="open_at" type="date" required></label>
+      <button class="btn">Niêm phong thư</button><p class="msg" role="status"></p></form>
+    <div id="caps" class="caps"></div></div></section>
+  <section id="guestbook"><h2 data-note="ký tên đi">Lưu bút</h2>
+    <div class="two"><form id="gbForm"><p class="hint">Lời nhắn sẽ được dán lên sau khi ban quản trị duyệt.</p>
+      <input name="name" placeholder="Tên của bạn" maxlength="40" required>
+      <textarea name="text" placeholder="Viết vài dòng cho lớp" maxlength="500" rows="4" required></textarea>
+      <button class="btn">Gửi lời nhắn</button><p class="msg" role="status"></p></form>
+    <div id="book" class="book"></div></div></section>
+</main>
+<footer><p>We were here. We were young. And we will always have these memories.</p><div class="flinks" id="flinks"></div><button id="adminBtn" class="link">Quản trị</button></footer>
+<dialog id="lb"><button class="x" id="lbx" aria-label="Đóng">×</button><button class="nav p" id="lbp" aria-label="Ảnh trước">‹</button><img alt=""><p id="lbt"></p><p id="lbc"></p><button class="nav n" id="lbn" aria-label="Ảnh sau">›</button></dialog>
+<dialog id="dlg"></dialog>
+<script src="app.js"></script>
+</body>
+</html>

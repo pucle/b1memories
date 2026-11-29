@@ -1,0 +1,23 @@
+# Render Blueprint: New > Blueprint > chọn repo GitHub chứa thư mục này
+services:
+  - type: web
+    name: class-memories
+    runtime: python
+    plan: starter            # ổ đĩa bền (disk) chỉ có từ gói trả phí; gói Free sẽ mất dữ liệu mỗi lần deploy
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /healthz
+    disk:
+      name: class-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATA_DIR
+        value: /var/data
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: CLASS_ADMIN_PASSWORD
+        sync: false          # Render sẽ hỏi bạn nhập khi tạo; đây là mật khẩu quản trị
