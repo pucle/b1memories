@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "target": "b1asting4ever",
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}

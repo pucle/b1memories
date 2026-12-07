@@ -24,6 +24,7 @@ CREATE TABLE IF NOT EXISTS memories(id INTEGER PRIMARY KEY, title TEXT, category
 CREATE TABLE IF NOT EXISTS guestbook(id INTEGER PRIMARY KEY, name TEXT, text TEXT, approved INTEGER DEFAULT 0, created REAL);
 CREATE TABLE IF NOT EXISTS chapters(id INTEGER PRIMARY KEY, slug TEXT UNIQUE, number INTEGER, title TEXT, subtitle TEXT, period TEXT, intro TEXT, quote TEXT);
 CREATE TABLE IF NOT EXISTS tracks(id INTEGER PRIMARY KEY, title TEXT, artist TEXT, chapter_id INTEGER, audio TEXT, cover TEXT, link TEXT, ord INTEGER DEFAULT 0);
+CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, title TEXT, caption TEXT, year INTEGER, text TEXT, file TEXT, thumb TEXT, created REAL, status TEXT DEFAULT 'pending');
 CREATE TABLE IF NOT EXISTS files(name TEXT PRIMARY KEY, data BYTEA, ctype TEXT, secret INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS stories(id INTEGER PRIMARY KEY, text TEXT, author TEXT, kind TEXT, secret INTEGER DEFAULT 0);
@@ -103,19 +104,21 @@ def limit(key, n, per):
 @app.middleware("http")
 async def guard(request: Request, call_next):
     # CSRF: mọi thao tác ghi phải mang header tự đặt (trình duyệt không gửi chéo trang được)
-    if request.method not in ("GET", "HEAD") and request.headers.get("x-requested-with") != "fetch":
+    if request.method not in ("GET", "HEAD", "OPTIONS") and request.headers.get("x-requested-with") != "fetch":
         return JSONResponse({"detail": "Yêu cầu không hợp lệ."}, 403)
     r = await call_next(request)
     r.headers.update({
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin",
         "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; "
-                                   "font-src https://fonts.gstatic.com; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"})
+                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"})
     return r
 
+def _admin_token(request):   # Authorization: Bearer ... (dùng được khi web và backend ở hai địa chỉ khác nhau) hoặc cookie
+    a = request.headers.get("authorization", "")
+    return a[7:] if a.lower().startswith("bearer ") else request.cookies.get("sid")
+
 def admin(request: Request):
-    t = request.cookies.get("sid")
-    if t and q("SELECT 1 FROM sessions WHERE token=? AND expires>?", (hashlib.sha256(t.encode()).hexdigest(), time.time()), one=True):
-        return True
+    if _tok_ok(_admin_token(request)): return True
     raise HTTPException(401, "Cần đăng nhập quản trị.")
 
 class Login(BaseModel): username: str = Field(max_length=40); password: str = Field(max_length=100)
@@ -132,12 +135,12 @@ def login(b: Login, request: Request, res: Response):
     if not (u and check_pw(b.password, u["pw"])): raise HTTPException(401, "Sai tên đăng nhập hoặc mật khẩu.")
     t = secrets.token_urlsafe(32)
     q("INSERT INTO sessions VALUES(?,?)", (hashlib.sha256(t.encode()).hexdigest(), time.time() + 7 * 86400))
-    res.set_cookie("sid", t, httponly=True, samesite="lax", secure=SECURE, max_age=7 * 86400)
-    return {"ok": True}
+    res.set_cookie("sid", t, **_ck(7))
+    return {"ok": True, "token": t}
 
 @app.post("/api/logout")
 def logout(request: Request, res: Response):
-    t = request.cookies.get("sid")
+    t = _admin_token(request)
     if t: q("DELETE FROM sessions WHERE token=?", (hashlib.sha256(t.encode()).hexdigest(),))
     res.delete_cookie("sid"); return {"ok": True}
 
@@ -151,7 +154,7 @@ def members(): return q("SELECT * FROM members ORDER BY name")
 
 @app.post("/api/members")
 def add_member(b: Member, _=Depends(admin)):
-    q("INSERT INTO members(name,nick,quote,role,intro,fun) VALUES(?,?,?,?,?,?)", (b.name, b.nick, b.quote, b.role, b.intro, b.fun)); return {"ok": True}
+    q("INSERT INTO members(name,nick,quote,role,intro,fun) VALUES(?,?,?,?,?,?)", (b.name, b.nick, b.quote, b.role, b.intro, b.fun)); return {"ok": True, "id": q("SELECT MAX(id) AS id FROM members", one=True)["id"]}
 
 @app.delete("/api/members/{i}")
 def del_member(i: int, _=Depends(admin)):
@@ -360,14 +363,15 @@ def edit_memory(i: int, b: dict, _=Depends(admin)):
             if nm: q("UPDATE files SET secret=? WHERE name=?", (1 if b["secret"] else 0, nm))
     if b.get("ord") not in (None, ""): sets.append("ord=?"); vals.append(max(0, int(b["ord"])))
     if b.get("year"): sets.append("year=?"); vals.append(int(b["year"]))
+    if "chapter_id" in b: sets.append("chapter_id=?"); vals.append(int(b["chapter_id"] or 0) or None)
     if sets: q(f"UPDATE memories SET {', '.join(sets)} WHERE id=?", (*vals, i))
     return {"ok": True}
 
 def _tok_ok(t, prefix=""):
     return bool(t) and bool(q("SELECT 1 FROM sessions WHERE token=? AND expires>?", (hashlib.sha256((prefix + t).encode()).hexdigest(), time.time()), one=True))
 
-def is_admin(request): return _tok_ok(request.cookies.get("sid"))
-def is_member(request): return is_admin(request) or _tok_ok(request.cookies.get("mem"), "m:")
+def is_admin(request): return _tok_ok(_admin_token(request)) or _tok_ok(request.query_params.get("t"))
+def is_member(request): return is_admin(request) or _tok_ok(request.cookies.get("mem") or request.headers.get("x-member-token") or request.query_params.get("t"), "m:")
 
 class Unlock(BaseModel): code: str = Field("", max_length=100)
 
@@ -378,7 +382,7 @@ def unlock(b: Unlock, request: Request, res: Response):
     if not (row and row["v"] and check_pw(b.code.strip(), row["v"])): raise HTTPException(401, "Mã lớp chưa đúng.")
     t = secrets.token_urlsafe(32)
     q("INSERT INTO sessions VALUES(?,?)", (hashlib.sha256(("m:" + t).encode()).hexdigest(), time.time() + 30 * 86400))
-    res.set_cookie("mem", t, httponly=True, samesite="lax", secure=SECURE, max_age=30 * 86400); return {"ok": True}
+    res.set_cookie("mem", t, **_ck(30)); return {"ok": True, "token": t}
 
 @app.post("/api/member-code")
 def set_code(b: Unlock, _=Depends(admin)):
@@ -440,7 +444,7 @@ async def set_thumb(i: int, file: UploadFile = File(...), _=Depends(admin)):   #
     q("UPDATE memories SET thumb=? WHERE id=?", (name, i)); return {"ok": True}
 
 def _tags(v):   # ",3,7," = các thành viên có mặt trong ảnh
-    ids = [x for x in re.split(r"[,\s]+", v or "") if x.isdigit()]
+    ids = list(dict.fromkeys(x for x in re.split(r"[,\s]+", v or "") if x.isdigit()))
     return ("," + ",".join(ids) + ",") if ids else ""
 
 PAGES_OK = ("film-roll", "chapters", "chapter", "the-cast", "stories", "yearbook", "letters", "playlists", "guestbook", "about", "secret")
@@ -476,6 +480,164 @@ def _mk(rel):
 
 app.get("/", include_in_schema=False)(_mk(""))
 for _p in PAGES_OK: app.get(f"/{_p}/", include_in_schema=False)(_mk(_p))
+
+CROSS = os.getenv("CROSS_SITE") == "1"   # web (Firebase...) và backend (Render) ở hai địa chỉ khác nhau
+def _ck(days): return dict(httponly=True, samesite="none" if CROSS else "lax", secure=SECURE or CROSS, max_age=days * 86400)
+ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
+if ORIGINS:
+    from starlette.middleware.cors import CORSMiddleware
+    app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+                       allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Member-Token"], expose_headers=["Content-Range", "Accept-Ranges"])
+
+class PwChange(BaseModel): old: str = Field("", max_length=100); new: str = Field("", max_length=100)
+
+@app.post("/api/admin/password")
+def change_pw(b: PwChange, request: Request, _=Depends(admin)):
+    limit("pw:" + request.client.host, 6, 300)
+    u = q("SELECT id,pw FROM users WHERE username='admin'", one=True)
+    if not (u and check_pw(b.old, u["pw"])): raise HTTPException(401, "Mật khẩu hiện tại chưa đúng.")
+    if len(b.new) < 8: raise HTTPException(400, "Mật khẩu mới cần ít nhất 8 ký tự.")
+    q("UPDATE users SET pw=? WHERE id=?", (hash_pw(b.new), u["id"])); return {"ok": True}
+
+def _cnt(sql): return (q(sql, one=True) or {}).get("n") or 0
+
+@app.get("/api/admin/stats")
+def admin_stats(_=Depends(admin)):
+    code = q("SELECT v FROM settings WHERE k='member_code'", one=True)
+    return {"memories": _cnt("SELECT COUNT(*) AS n FROM memories"), "secret": _cnt("SELECT COUNT(*) AS n FROM memories WHERE secret=1"),
+            "no_thumb": _cnt("SELECT COUNT(*) AS n FROM memories WHERE thumb IS NULL OR thumb=''"), "videos": _cnt("SELECT COUNT(*) AS n FROM memories WHERE video IS NOT NULL AND video<>''"),
+            "members": _cnt("SELECT COUNT(*) AS n FROM members"), "chapters": _cnt("SELECT COUNT(*) AS n FROM chapters"), "stories": _cnt("SELECT COUNT(*) AS n FROM stories"),
+            "tracks": _cnt("SELECT COUNT(*) AS n FROM tracks"), "capsules": _cnt("SELECT COUNT(*) AS n FROM capsules"),
+            "guest": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=1"), "guest_pending": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=0"),
+            "subs": _cnt("SELECT COUNT(*) AS n FROM submissions WHERE status='pending'"), "files": _cnt("SELECT COUNT(*) AS n FROM files"),
+            "bytes": int(_cnt("SELECT COALESCE(SUM(length(data)),0) AS n FROM files")), "has_code": bool(code and code["v"]), "db": "postgres" if PG else "sqlite"}
+
+def _refs():
+    r = {}
+    for t, cols in (("memories", ("file", "video", "thumb")), ("members", ("photo",)), ("tracks", ("audio", "cover")), ("submissions", ("file", "thumb"))):
+        for row in q(f"SELECT {','.join(cols)} FROM {t}"):
+            for c in cols:
+                if row.get(c): r.setdefault(row[c], []).append(t)
+    return r
+
+@app.get("/api/admin/files")
+def admin_files(_=Depends(admin)):   # quản trị tệp: mọi ảnh/video/nhạc đang lưu, dung lượng, nơi dùng, tệp mồ côi
+    refs = _refs(); rows = q("SELECT name,ctype,secret,length(data) AS size FROM files ORDER BY size DESC")
+    for r in rows: r["size"] = int(r["size"] or 0); r["used"] = refs.get(r["name"], []); r["orphan"] = not r["used"]
+    return {"files": rows, "total": sum(r["size"] for r in rows)}
+
+@app.post("/api/admin/files/clean")
+def clean_files(_=Depends(admin)):
+    refs, n = _refs(), 0
+    for r in q("SELECT name FROM files"):
+        if r["name"] not in refs: q("DELETE FROM files WHERE name=?", (r["name"],)); n += 1
+    return {"ok": True, "deleted": n}
+
+@app.delete("/api/admin/files/{name}")
+def delete_file(name: str, _=Depends(admin)):
+    if not re.fullmatch(r"[0-9a-f]{32}\.[a-z0-9]{2,5}", name): raise HTTPException(400, "Tên tệp không hợp lệ.")
+    if name in _refs(): raise HTTPException(400, "Tệp đang được dùng, hãy xóa nội dung dùng nó trước.")
+    q("DELETE FROM files WHERE name=?", (name,)); return {"ok": True}
+
+class Bulk(BaseModel):
+    ids: list[int]; action: str; value: str = ""
+
+class Ids(BaseModel):
+    ids: list[int]
+
+@app.post("/api/memories/bulk")
+def bulk_memories(b: Bulk, _=Depends(admin)):   # thao tác hàng loạt cho nhiều ảnh cùng lúc
+    ids = b.ids[:500]
+    if not ids: return {"ok": True, "n": 0}
+    ph, a = ",".join("?" * len(ids)), b.action
+    rows = q(f"SELECT id,file,video,thumb,tags FROM memories WHERE id IN ({ph})", tuple(ids))
+    if a == "delete":
+        for m in rows:
+            for k in ("file", "video", "thumb"): drop_file(m.get(k))
+        q(f"DELETE FROM memories WHERE id IN ({ph})", tuple(ids))
+    elif a in ("feature", "unfeature"): q(f"UPDATE memories SET featured=? WHERE id IN ({ph})", (1 if a == "feature" else 0, *ids))
+    elif a in ("secret", "public"):
+        s = 1 if a == "secret" else 0
+        for m in rows:
+            for k in ("file", "video", "thumb"):
+                if m.get(k): q("UPDATE files SET secret=? WHERE name=?", (s, m[k]))
+        q(f"UPDATE memories SET secret=? WHERE id IN ({ph})", (s, *ids))
+    elif a == "chapter": q(f"UPDATE memories SET chapter_id=? WHERE id IN ({ph})", (int(b.value or 0) or None, *ids))
+    elif a == "category": q(f"UPDATE memories SET category=? WHERE id IN ({ph})", ((b.value.strip()[:30] or "Khác"), *ids))
+    elif a == "tags_set": q(f"UPDATE memories SET tags=? WHERE id IN ({ph})", (_tags(b.value), *ids))
+    elif a == "tags_add":
+        for m in rows:
+            have = [x for x in (m.get("tags") or "").split(",") if x]
+            q("UPDATE memories SET tags=? WHERE id=?", (_tags(",".join(have + [x for x in b.value.split(",") if x])), m["id"]))
+    else: raise HTTPException(400, "Thao tác không hợp lệ.")
+    return {"ok": True, "n": len(ids)}
+
+@app.post("/api/memories/reorder")
+def reorder_memories(b: Ids, _=Depends(admin)):
+    for n, i in enumerate(b.ids[:3000], 1): q("UPDATE memories SET ord=? WHERE id=?", (n, i))
+    return {"ok": True}
+
+@app.get("/api/admin/capsules")
+def admin_capsules(_=Depends(admin)): return q("SELECT id,name,text,open_at,created FROM capsules ORDER BY open_at")
+
+@app.delete("/api/capsules/{i}")
+def del_capsule(i: int, _=Depends(admin)): q("DELETE FROM capsules WHERE id=?", (i,)); return {"ok": True}
+
+@app.get("/api/admin/guestbook")
+def admin_guestbook(_=Depends(admin)): return q("SELECT id,name,text,approved,created FROM guestbook ORDER BY approved, id DESC")
+
+@app.patch("/api/stories/{i}")
+def edit_story(i: int, b: dict, _=Depends(admin)):
+    _patch("stories", i, b, {"text": 400, "author": 40})
+    if b.get("kind") in ("quote", "story"): q("UPDATE stories SET kind=? WHERE id=?", (b["kind"], i))
+    if "secret" in b: q("UPDATE stories SET secret=? WHERE id=?", (1 if b["secret"] else 0, i))
+    return {"ok": True}
+
+def _img_ext(d):
+    e = next((x for mg, x in MAGIC.items() if d.startswith(mg)), None)
+    return None if (e == ".webp" and d[8:12] != b"WEBP") else e
+
+@app.post("/api/submit")
+async def submit(request: Request, name: str = Form(..., min_length=1, max_length=40), kind: str = Form("photo", pattern="^(photo|story)$"),
+                 title: str = Form("", max_length=80), caption: str = Form("", max_length=200), text: str = Form("", max_length=400), year: int = Form(0),
+                 file: UploadFile | None = File(None), thumb: UploadFile | None = File(None)):
+    if not is_member(request): raise HTTPException(401, "Cần nhập mã lớp để đóng góp.")
+    limit("sub:" + request.client.host, 12, 3600)
+    f = th = None
+    if kind == "photo":
+        if not (file and file.filename): raise HTTPException(400, "Hãy chọn một ảnh.")
+        d = await file.read(MAX_UPLOAD + 1)
+        if len(d) > MAX_UPLOAD: raise HTTPException(413, "Ảnh tối đa 6 MB.")
+        e = _img_ext(d)
+        if not e: raise HTTPException(400, "Chỉ nhận ảnh JPG, PNG hoặc WebP.")
+        if thumb and thumb.filename:
+            t = await thumb.read(1024 * 1024 + 1); te = _img_ext(t)
+            if te and len(t) <= 1024 * 1024: th = save_file(t, te, 1)
+        f = save_file(d, e, 1)
+    elif not text.strip(): raise HTTPException(400, "Hãy viết nội dung câu chuyện.")
+    q("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,created,status) VALUES(?,?,?,?,?,?,?,?,?,'pending')", (kind, name.strip(), title.strip(), caption.strip(), year or None, text.strip(), f, th, time.time()))
+    return {"ok": True}
+
+@app.get("/api/admin/submissions")
+def admin_subs(_=Depends(admin)): return q("SELECT id,kind,name,title,caption,year,text,file,thumb,created FROM submissions WHERE status='pending' ORDER BY id")
+
+@app.post("/api/admin/submissions/{i}/approve")
+def approve_sub(i: int, _=Depends(admin)):
+    s = q("SELECT * FROM submissions WHERE id=?", (i,), one=True)
+    if not s or s["status"] != "pending": raise HTTPException(404, "Không tìm thấy đóng góp đang chờ.")
+    if s["kind"] == "photo":
+        for nm in (s["file"], s["thumb"]):
+            if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
+        q("INSERT INTO memories(title,category,year,file,caption,thumb,secret) VALUES(?,?,?,?,?,?,0)",
+          (s["title"] or "Ảnh của " + s["name"], "Đóng góp", s["year"] or date.today().year, s["file"], (s["caption"] + " · " if s["caption"] else "") + "gửi bởi " + s["name"], s["thumb"]))
+    else: q("INSERT INTO stories(text,author,kind,secret) VALUES(?,?,?,0)", (s["text"], s["name"], "story"))
+    q("DELETE FROM submissions WHERE id=?", (i,)); return {"ok": True}
+
+@app.post("/api/admin/submissions/{i}/reject")
+def reject_sub(i: int, _=Depends(admin)):
+    s = q("SELECT file,thumb FROM submissions WHERE id=?", (i,), one=True)
+    if s: drop_file(s.get("file")); drop_file(s.get("thumb"))
+    q("DELETE FROM submissions WHERE id=?", (i,)); return {"ok": True}
 
 @app.get("/healthz")
 def healthz(): return {"ok": True}

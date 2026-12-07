@@ -1,3 +1,11 @@
+/* ===== Phông chữ tự lưu trong dự án (không phụ thuộc mạng), đủ dấu tiếng Việt ===== */
+@font-face{font-family:'Lora';src:url(/fonts/lora-var.woff) format('woff');font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:'Lora';src:url(/fonts/lora-italic-var.woff) format('woff');font-weight:400 700;font-style:italic;font-display:swap}
+@font-face{font-family:'Source Sans 3';src:url(/fonts/sourcesans3-var.woff) format('woff');font-weight:200 900;font-style:normal;font-display:swap}
+@font-face{font-family:'Source Sans 3';src:url(/fonts/sourcesans3-italic-var.woff) format('woff');font-weight:200 900;font-style:italic;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url(/fonts/plexmono-400.woff) format('woff');font-weight:400 500;font-style:normal;font-display:swap}
+@font-face{font-family:'IBM Plex Mono';src:url(/fonts/plexmono-700.woff) format('woff');font-weight:600 800;font-style:normal;font-display:swap}
+@font-face{font-family:'HandFallback';src:url(/fonts/lora-italic-var.woff) format('woff');font-weight:400 700;font-style:normal;font-display:swap}
 :root{--black:#25221F;--cream:#E9DFC9;--paper:#F4EBDD;--terra:#A66E4F;--olive:#78816C;--brown:#806D58;--yellow:#D4B77B;--soft:#5E5043;--serif:'Playfair Display',Georgia,serif;--sans:'DM Sans',system-ui,sans-serif;--mono:'Space Mono',ui-monospace,monospace;--hand:'Caveat','Segoe Script',cursive;--fw:300px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper) radial-gradient(rgba(128,109,88,.08) 1px,transparent 1.3px) 0 0/7px 7px;color:var(--black);font:400 17px/1.65 var(--sans);overflow-x:hidden}
@@ -311,3 +319,35 @@ body.menu-open .menu{border-color:var(--cream)}body.menu-open .logo small{color:
 html,body{overflow-x:clip}
 @media(max-width:899px){.ybwrap{padding-inline:0}.yb{width:100%;max-width:440px}}
 @media(max-width:820px){.abt{grid-template-columns:minmax(0,1fr);gap:32px}.abt .l,.abt .r,.abt .meta{grid-column:auto}}
+
+/* phông chữ: đặt cuối để thắng khai báo cũ */
+:root{--serif:'Lora',Georgia,'Times New Roman',serif;--sans:'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;--mono:'IBM Plex Mono','Liberation Mono',ui-monospace,monospace;--hand:'Playwrite VN','HandFallback',Georgia,serif}
+/* v9: sửa hiệu ứng mở ảnh nổi bật và chữ cái đầu của thành viên chưa có ảnh */
+.in>.reveal{clip-path:inset(0)}
+.pic .demo{display:flex}.pic .demo.ini{align-items:center;justify-content:center}
+/* v9: bố cục cân đối hơn, số trang chìm, hai cột cho Thư và Lưu bút */
+.phead{position:relative}.phead>*{position:relative;z-index:1}
+.ghost{position:absolute;z-index:0;right:clamp(20px,6vw,88px);top:clamp(70px,9vw,120px);font:italic 500 clamp(140px,24vw,360px)/1 var(--serif);color:rgba(37,34,31,.06);pointer-events:none;user-select:none}
+body.dark .ghost,.dk .ghost{color:rgba(230,209,170,.07)}
+.lt{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(30px,5vw,80px);align-items:start}
+.lt .form{order:1;margin-top:0;max-width:none}.lt .envs,.lt .gnotes{order:2;margin-top:0}
+.lt .envs{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}.lt .gnotes{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
+@media(max-width:900px){.lt{grid-template-columns:minmax(0,1fr)}.lt .form,.lt .envs,.lt .gnotes{order:0}}
+.clip.story{padding-top:46px}.clip.story::before{top:-10px}
+.leak{opacity:.11}
+.hbook .kk{font:700 15px/1 var(--serif);letter-spacing:.42em;padding-left:.42em}
+.lt .form h2.sec{max-width:none;font-size:clamp(30px,3.4vw,46px)}
+/* thanh kỷ niệm hôm nay: nằm giữa đáy màn hình, không đè nội dung */
+.motd{left:50%;right:auto;bottom:clamp(44px,7.5vh,72px);width:min(640px,calc(100vw - 40px));display:flex;align-items:center;gap:14px;padding:8px 10px 8px 8px;background:rgba(251,242,223,.97);border:1px solid rgba(37,34,31,.22);box-shadow:0 18px 34px -18px rgba(37,34,31,.7);transform:translateX(-50%);transition:opacity .4s,translate .6s}
+.motd.in{animation:motin2 .8s cubic-bezier(.2,.8,.2,1) both}@keyframes motin2{from{opacity:0;transform:translate(-50%,26px)}}
+.mo-t{flex:none;width:46px;height:46px;padding:0;border:0;background:none;cursor:zoom-in}.mo-t .pic{height:100%;aspect-ratio:1}.mo-t .stamp{display:none}
+.mo-q{flex:none;width:46px;text-align:center;font:700 52px/.9 var(--serif);color:var(--red)}
+.mo-b{flex:1;min-width:0}.mo-b .mono{font-size:10px;letter-spacing:.14em;color:var(--soft)}.mo-b p{margin:2px 0 0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font:italic 500 17px/1.3 var(--serif)}
+.mo-n{flex:none;margin:0;padding:5px 12px;background:none;border:1px solid var(--black);cursor:pointer;font-size:10px;letter-spacing:.14em;color:inherit}.mo-n:hover{background:var(--black);color:var(--cream)}
+.mo-x{flex:none;background:none;border:0;cursor:pointer;font-size:22px;line-height:1;color:var(--soft);padding:0 4px}
+@media(max-height:820px){.motd{opacity:0;pointer-events:none}body.past-cover .motd{opacity:1;pointer-events:auto;translate:none}}
+/* v10: [hidden] luôn ẩn, credits chỉ dừng khi rê vào chính dòng chữ */
+[hidden]{display:none!important}
+.cr-view:hover .cr-roll{animation-play-state:running}
+.crn,.crh h3,.crend{width:fit-content;margin-left:auto;margin-right:auto}
+.cr-view .cr-roll:has(.crn:hover,.crh h3:hover,.crend:hover){animation-play-state:paused}

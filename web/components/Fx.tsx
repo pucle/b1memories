@@ -11,6 +11,8 @@ export default function Fx() {
     const onS = () => { if (!t) { t = true; requestAnimationFrame(upd) } }
     addEventListener('scroll', onS, { passive: true }); upd()
     const offs: (() => void)[] = [], cover = document.querySelector<HTMLElement>('.cover')
+    const hp = document.querySelector('.phead > .mono')
+    if (hp && !document.querySelector('.ghost')) { const m = (hp.textContent || '').match(/^(\d{2})/); if (m) { const g = document.createElement('span'); g.className = 'ghost'; g.textContent = m[1]; g.setAttribute('aria-hidden', 'true'); hp.parentElement!.append(g); offs.push(() => g.remove()) } }
     if (cover && !rm) {
       const box = document.createElement('div'); box.className = 'motes'; box.setAttribute('aria-hidden', 'true')
       for (let i = 0; i < 18; i++) {

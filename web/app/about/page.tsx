@@ -20,7 +20,7 @@ export default async function About() {
         </Reveal>
         <div className="col-span-12 grid gap-10 border-t border-black/30 pt-10 md:grid-cols-3">
           <div><p className="mono text-soft">GRADUATION</p><p className="font-serif text-3xl">{s.grad_date ? new Date(s.grad_date).toLocaleDateString('vi-VN') : '— / — / ——'}</p></div>
-          <div><p className="mono text-soft">TYPEFACES</p><p className="leading-7">Playfair Display, DM Sans, Space Mono, Playwrite VN (Google Fonts, giấy phép OFL).</p></div>
+          <div><p className="mono text-soft">TYPEFACES</p><p className="leading-7">Lora, Source Sans 3, IBM Plex Mono, Playwrite VN (Google Fonts, giấy phép OFL).</p></div>
           <div><p className="mono text-soft">MADE WITH</p><p className="leading-7">Next.js, Tailwind CSS, GSAP, FastAPI, Neon Postgres. Ảnh và nhạc do chính lớp cung cấp.</p></div>
         </div>
       </section>

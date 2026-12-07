@@ -26,10 +26,10 @@ export default function FilmRows({ photos }: { photos: Photo[] }) {
         cells[i].forEach((c, j) => { const m = x + j * cfg.fw + cfg.fw / 2; if (m < -cfg.fw || m > innerWidth + cfg.fw) return; c.style.setProperty('--s', (1 + .07 * Math.max(0, 1 - Math.abs(m - cx) / cx)).toFixed(3)) })
       })
     }
-    const slow = () => gsap.to(st, { sp: 0, duration: .6 }), fast = () => gsap.to(st, { sp: 1, duration: .6 })
-    sec.addEventListener('mouseenter', slow); sec.addEventListener('mouseleave', fast)
+    const slow = (e: Event) => { if ((e.target as HTMLElement).closest('.cell')) gsap.to(st, { sp: 0, duration: .6 }) }, fast = () => gsap.to(st, { sp: 1, duration: .6 }), el = root.current!
+    el.addEventListener('pointerover', slow); el.addEventListener('pointerleave', fast); el.addEventListener('focusin', slow); el.addEventListener('focusout', fast)
     const trig = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onToggle: s => (s.isActive ? gsap.ticker.add(tick) : gsap.ticker.remove(tick)) })
-    return () => { trig.kill(); gsap.ticker.remove(tick); sec.removeEventListener('mouseenter', slow); sec.removeEventListener('mouseleave', fast) }
+    return () => { trig.kill(); gsap.ticker.remove(tick); el.removeEventListener('pointerover', slow); el.removeEventListener('pointerleave', fast); el.removeEventListener('focusin', slow); el.removeEventListener('focusout', fast) }
   }, [cfg])
   return (
     <div className={cfg?.rm ? 'rm' : ''}>

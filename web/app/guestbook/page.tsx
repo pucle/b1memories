@@ -7,7 +7,7 @@ export default async function Guestbook() {
   return (
     <main>
       <header className="phead"><p className="mono">09 / GUESTBOOK</p><h1>Lưu bút</h1></header>
-      <section className="wrap"><div className="gnotes">{L.map((x, i) => <article key={x.id ?? i} className="gnote"><p>{x.text}</p><b>{x.name}</b></article>)}</div><GuestForm /></section>
+      <section className="wrap lt"><div className="gnotes">{L.map((x, i) => <article key={x.id ?? i} className="gnote"><p>{x.text}</p><b>{x.name}</b></article>)}</div><GuestForm /></section>
     </main>
   )
 }

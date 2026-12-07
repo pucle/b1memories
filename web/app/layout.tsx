@@ -16,9 +16,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="vi">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500&family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Space+Mono&display=swap" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Patrick+Hand&display=swap" />
         <meta name="theme-color" content="#25221F" />
       </head>
       <body><Chrome settings={s}>{children}</Chrome></body>

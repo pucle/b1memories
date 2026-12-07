@@ -17,6 +17,10 @@ services:
         sync: false          # dán chuỗi kết nối Neon (bản pooled, có "-pooler" trong host)
       - key: CLASS_ADMIN_PASSWORD
         sync: false
+      - key: ALLOWED_ORIGINS
+        value: ""          # nếu web ở Firebase: https://ten-du-an.web.app,https://ten-du-an.firebaseapp.com
+      - key: CROSS_SITE
+        value: "0"         # đặt "1" khi web (Firebase) và backend (Render) khác địa chỉ
   - type: web
     name: class-web
     runtime: node

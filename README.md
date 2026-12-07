@@ -114,7 +114,7 @@ Các trang: `/`, `/film-roll`, `/chapters`, `/chapters/[slug]`, `/the-cast`, `/l
 
 PowerShell
 ```powershell
-cd class-web\web
+D:\Downloads\class-web\web
 npm install
 $env:BACKEND_URL = "http://localhost:8000"   # có thể bỏ qua, đây là giá trị mặc định
 npm run dev
@@ -185,3 +185,20 @@ Mọi thao tác nằm ở Quản trị (`/classic/#admin`, đăng nhập `admin`
 - **Credits cuối trang chủ:** bộ đếm và danh sách tên chạy như cuối phim.
 - **Con trỏ ống ngắm** (chỉ máy có chuột), **tiếng màn trập và lật trang** (mặc định tắt, bật bằng nút SOUND), **cài được như ứng dụng** trên điện thoại (manifest và biểu tượng).
 - **Easter egg:** bấm bìa kỷ yếu 5 lần (cánh phượng rơi); gõ ↑ ↑ ↓ ↓ ← → ← → B A (tua phim).
+
+## Trang quản trị mới (`/admin/`)
+Đăng nhập bằng tài khoản `admin` (mật khẩu là `CLASS_ADMIN_PASSWORD`, đổi được trong Cài đặt). Gồm:
+- **Tổng quan:** số liệu, việc cần làm (lưu bút, đóng góp chờ duyệt, chưa đặt mã lớp, ảnh chưa có bản thu nhỏ), dung lượng, sao lưu.
+- **Ảnh & video:** tải lên nhiều tệp cùng lúc (kéo thả, có tiến độ), lọc và tìm kiếm, chọn nhiều ảnh để làm hàng loạt (nổi bật, Phòng kín, gán chương, đổi nhóm, gắn người, xóa), kéo thả sắp xếp thứ tự, sửa từng ảnh.
+- **Thành viên, Chương, Nhạc:** thêm, sửa, xóa; tải ảnh đại diện, file nhạc.
+- **Nội dung & duyệt:** duyệt ảnh và câu chuyện do thành viên gửi (trang `/contribute/`, cần mã lớp), duyệt lưu bút, quản lý câu chuyện và thư trong hộp thời gian.
+- **Tệp & dung lượng:** mọi tệp đang lưu, dung lượng từng tệp, tệp nào đang được dùng; dọn tệp thừa; tạo ảnh thu nhỏ cho ảnh cũ.
+- **Cài đặt:** thông tin lớp, màu chủ đạo, mã lớp, đổi mật khẩu, sao lưu.
+Trang quản trị cũ vẫn còn ở `/classic/` nhưng không cần dùng nữa.
+
+## Triển khai tách đôi: web ở Firebase Hosting, backend ở Render
+1. Sửa `frontend/config.js`: `window.API_BASE='https://ten-app.onrender.com';` (địa chỉ backend trên Render).
+2. Trên Render đặt biến môi trường: `ALLOWED_ORIGINS=https://ten-du-an.web.app,https://ten-du-an.firebaseapp.com` và `CROSS_SITE=1`.
+3. Ở thư mục dự án chạy `firebase deploy --only hosting` (file `firebase.json` đã trỏ vào thư mục `frontend`).
+Khi tách đôi, quản trị đăng nhập bằng token (không phụ thuộc cookie bên thứ ba), Phòng kín dùng token của thành viên. Lưu ý: ảnh xem trước khi chia sẻ link (Open Graph) chỉ có khi trang được phục vụ từ backend, còn trang tĩnh trên Firebase thì Facebook hiện thẻ chung. Nếu muốn có ảnh xem trước theo từng trang, hãy để Render phục vụ luôn cả web (bỏ `config.js`) và dùng tên miền riêng.
+Đã kiểm thử bằng cách chạy web ở một cổng và backend ở cổng khác: dữ liệu công khai, Phòng kín, quản trị và ảnh bí mật đều hoạt động.
