@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "b1memories"
+  },
+  "targets": {
+    "b1memories": {
+      "hosting": {
+        "production": [
+          "b1asting4ever"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

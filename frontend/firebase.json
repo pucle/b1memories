@@ -1,7 +1,8 @@
+
 {
   "hosting": {
-    "target": "b1asting4ever",
-    "public": ".",
+    "target": "production",
+    "public": "public",
     "ignore": [
       "firebase.json",
       "**/.*",
