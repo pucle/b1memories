@@ -478,8 +478,21 @@ def _mk(rel):
     def page(request: Request): return _page(request, rel)
     return page
 
-app.get("/", include_in_schema=False)(_mk(""))
-for _p in PAGES_OK: app.get(f"/{_p}/", include_in_schema=False)(_mk(_p))
+# Hai chế độ chạy, chọn bằng biến môi trường SERVE_WEB:
+#   (mặc định) chỉ là API: dữ liệu, ảnh, quản trị. Trang web nằm ở nơi khác (Firebase) nên trang "/" của backend KHÔNG phải trang chủ.
+#   SERVE_WEB=1: "tất cả trong một", backend phục vụ luôn thư mục frontend (dùng khi chạy thử trên máy hoặc chỉ có một máy chủ).
+SERVE_WEB = os.getenv("SERVE_WEB") == "1"
+WEB_URL = os.getenv("WEB_URL", "").rstrip("/")
+if SERVE_WEB:
+    app.get("/", include_in_schema=False)(_mk(""))
+    for _p in PAGES_OK: app.get(f"/{_p}/", include_in_schema=False)(_mk(_p))
+else:
+    @app.get("/", include_in_schema=False)
+    def api_home():
+        link = f'<p><a href="{_html.escape(WEB_URL)}">Mở trang web của lớp</a></p>' if WEB_URL else "<p>Chưa đặt biến WEB_URL, nên chưa có link tới trang web.</p>"
+        return HTMLResponse('<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Máy chủ API · Kỷ yếu điện tử</title></head><body>'
+                            "<h1>Máy chủ API của Kỷ yếu điện tử</h1><p>Đây là máy chủ dữ liệu (ảnh, nội dung, quản trị), không phải trang web của lớp. Máy chủ đang chạy bình thường.</p>"
+                            + link + "<p>Muốn xem cả giao diện web ngay trên máy chủ này (khi chạy thử), hãy chạy với SERVE_WEB=1.</p></body></html>")
 
 CROSS = os.getenv("CROSS_SITE") == "1"   # web (Firebase...) và backend (Render) ở hai địa chỉ khác nhau
 def _ck(days): return dict(httponly=True, samesite="none" if CROSS else "lax", secure=SECURE or CROSS, max_age=days * 86400)
@@ -661,4 +674,4 @@ def get_upload(name: str, request: Request):
     if f.is_file(): return FileResponse(f)
     raise HTTPException(404, "Không tìm thấy ảnh.")
 
-app.mount("/", StaticFiles(directory=FRONT, html=True), name="front")
+if SERVE_WEB: app.mount("/", StaticFiles(directory=FRONT, html=True), name="front")

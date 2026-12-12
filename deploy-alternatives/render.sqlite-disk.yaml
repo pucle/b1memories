@@ -1,0 +1,25 @@
+# PHƯƠNG ÁN PHỤ (ít dùng): máy chủ tất cả-trong-một, SQLite trên ổ đĩa của Render (cần gói trả phí).
+# Dùng file này THAY CHO render.yaml, không dùng cùng lúc. Có SERVE_WEB=1 nên máy chủ này tự phục vụ luôn giao diện web.
+
+services:
+  - type: web
+    name: kyyeu-api-sqlite
+    runtime: python
+    plan: starter            # ổ đĩa bền (disk) chỉ có từ gói trả phí; gói Free sẽ mất dữ liệu mỗi lần deploy
+    region: singapore
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
+    healthCheckPath: /healthz
+    disk:
+      name: class-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATA_DIR
+        value: /var/data
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: CLASS_ADMIN_PASSWORD
+        sync: false          # Render sẽ hỏi bạn nhập khi tạo; đây là mật khẩu quản trị

@@ -1,0 +1,41 @@
+# Triển khai: Neon + Render (API) + Firebase (web)
+
+Làm theo đúng thứ tự. Tên gọi dùng xuyên suốt: **API** = service `kyyeu-api` trên Render, **Web** = site trên Firebase Hosting.
+
+## 1. Database (Neon)
+1. Tạo project trên neon.com (chọn vùng Singapore nếu có).
+2. Sao chép chuỗi kết nối **pooled** (host có `-pooler`), dạng `postgresql://user:pass@ep-xxx-pooler....neon.tech/neondb?sslmode=require`.
+
+## 2. API (Render)
+1. Đẩy toàn bộ thư mục dự án lên GitHub.
+2. Render > **New > Blueprint** > chọn repo. Render đọc `render.yaml` và tạo MỘT service tên `kyyeu-api`.
+3. Điền các biến Render hỏi: `DATABASE_URL` (chuỗi Neon), `CLASS_ADMIN_PASSWORD` (mật khẩu quản trị), `ALLOWED_ORIGINS` và `WEB_URL` (điền sau bước 3 cũng được, xem dưới).
+4. Deploy xong, mở địa chỉ `https://kyyeu-api-xxxx.onrender.com`. Bạn sẽ thấy một trang ngắn "Máy chủ API của Kỷ yếu điện tử". Đó là đúng, API không có trang chủ.
+5. Kiểm tra `https://kyyeu-api-xxxx.onrender.com/healthz` trả `{"ok": true}`.
+
+## 3. Web (Firebase Hosting)
+1. Mở `frontend/config.js`, sửa thành địa chỉ API ở bước 2:
+   `window.API_BASE='https://kyyeu-api-xxxx.onrender.com';`
+   **Quên bước này thì web chạy nhưng không có dữ liệu.**
+2. Cài Firebase CLI, `firebase login`, rồi `firebase init hosting` nếu chưa có dự án (chọn dự án của bạn, giữ nguyên `firebase.json` sẵn có).
+3. Chạy `firebase deploy --only hosting`. Lấy địa chỉ web, ví dụ `https://ten-du-an.web.app`.
+4. Quay lại Render > `kyyeu-api` > Environment, điền:
+   - `ALLOWED_ORIGINS` = `https://ten-du-an.web.app,https://ten-du-an.firebaseapp.com`
+   - `WEB_URL` = `https://ten-du-an.web.app`
+   rồi để Render deploy lại.
+
+## 4. Dùng thử
+- Mở Web, mở `/admin/`, đăng nhập `admin` với `CLASS_ADMIN_PASSWORD`. Việc nên làm đầu tiên nằm trong `docs/ADMIN.md`.
+- Cập nhật giao diện về sau: sửa mã trong `frontend/` rồi `firebase deploy --only hosting`. Cập nhật backend: đẩy mã lên GitHub, Render tự deploy.
+
+## Lỗi thường gặp
+| Hiện tượng | Nguyên nhân |
+|---|---|
+| Web hiện nội dung mẫu "DEMO", admin báo lỗi mạng | `frontend/config.js` chưa trỏ tới địa chỉ API, hoặc `ALLOWED_ORIGINS` chưa khớp địa chỉ web |
+| Mở địa chỉ Render thấy "Máy chủ API" thay vì trang chủ | Đúng thiết kế. Trang chủ nằm ở địa chỉ Firebase |
+| Lần đầu mở sau lúc vắng khách rất chậm | Gói Free của Render và Neon tự ngủ, vài giây đầu sẽ chậm |
+| Đăng nhập admin sai dù đúng mật khẩu | `CLASS_ADMIN_PASSWORD` chỉ có tác dụng ở lần chạy đầu tiên. Quên mật khẩu: trong Neon SQL Editor chạy `DELETE FROM users;` rồi khởi động lại service để tạo lại admin |
+| Ảnh xem trước khi chia sẻ link lên Facebook chỉ là thẻ chung | Trang tĩnh trên Firebase không chèn được ảnh theo từng trang. Muốn có, chạy một máy chủ duy nhất với `SERVE_WEB=1` (xem `deploy-alternatives/`) |
+
+## Chỉ có một máy chủ (không dùng Firebase)
+Đặt `SERVE_WEB=1` trên Render, để trống `frontend/config.js`, bỏ `CROSS_SITE` và `ALLOWED_ORIGINS`. Khi đó địa chỉ Render là cả web lẫn API, có ảnh xem trước khi chia sẻ link.

@@ -1,9 +1,10 @@
-# Render Blueprint dùng Neon (Postgres). Ảnh lưu trong database nên không cần ổ đĩa.
+# Render chỉ chạy MỘT service: máy chủ API (dữ liệu, ảnh, quản trị). Trang web nằm ở Firebase Hosting.
+# Tên service là "kyyeu-api" để không nhầm với trang web.
 services:
   - type: web
-    name: class-memories
+    name: kyyeu-api
     runtime: python
-    plan: free               # có thể nâng lên starter để web không bị "ngủ" khi vắng khách
+    plan: free               # gói Free tự "ngủ" khi vắng khách; nâng lên starter nếu muốn luôn sẵn sàng
     region: singapore
     buildCommand: pip install -r backend/requirements.txt
     startCommand: cd backend && uvicorn main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips=*
@@ -11,25 +12,15 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.9
+      - key: DATABASE_URL
+        sync: false          # chuỗi kết nối Neon (bản pooled, host có "-pooler")
+      - key: CLASS_ADMIN_PASSWORD
+        sync: false          # mật khẩu quản trị cho lần chạy đầu tiên
       - key: COOKIE_SECURE
         value: "1"
-      - key: DATABASE_URL
-        sync: false          # dán chuỗi kết nối Neon (bản pooled, có "-pooler" trong host)
-      - key: CLASS_ADMIN_PASSWORD
-        sync: false
-      - key: ALLOWED_ORIGINS
-        value: ""          # nếu web ở Firebase: https://ten-du-an.web.app,https://ten-du-an.firebaseapp.com
       - key: CROSS_SITE
-        value: "0"         # đặt "1" khi web (Firebase) và backend (Render) khác địa chỉ
-  - type: web
-    name: class-web
-    runtime: node
-    plan: free
-    region: singapore
-    buildCommand: cd web && npm install --no-audit --no-fund && npm run build
-    startCommand: cd web && npm start
-    envVars:
-      - key: NODE_VERSION
-        value: "20"
-      - key: BACKEND_URL
-        sync: false          # địa chỉ của service class-memories, ví dụ https://class-memories-xxxx.onrender.com
+        value: "1"           # web (Firebase) và API (Render) khác địa chỉ
+      - key: ALLOWED_ORIGINS
+        sync: false          # địa chỉ web Firebase, ví dụ https://ten-du-an.web.app,https://ten-du-an.firebaseapp.com
+      - key: WEB_URL
+        sync: false          # địa chỉ trang web chính (chỉ để trang "/" của API chỉ đường), ví dụ https://ten-du-an.web.app
