@@ -179,6 +179,41 @@ def _slots_map():
 def get_slots():
     return _slots_cfg()
 
+class SlotItemIn(BaseModel):
+    memory_id: int = Field(..., ge=1)
+    focal_x: float = Field(50.0, ge=0.0, le=100.0)
+    focal_y: float = Field(50.0, ge=0.0, le=100.0)
+    zoom: float = Field(1.0, ge=1.0, le=3.0)
+
+class SlotReplaceIn(BaseModel):
+    items: list[SlotItemIn] = Field(default_factory=list, max_length=24)
+
+class ReorderIdsIn(BaseModel):
+    ids: list[int] = Field(default_factory=list, max_length=1000)
+
+@app.put("/api/admin/slots/{slot_id}")
+def replace_slot_placements(slot_id: str, b: SlotReplaceIn, _=Depends(admin)):
+    smap = _slots_map()
+    slot = smap.get(slot_id)
+    if not slot:
+        raise HTTPException(404, "Không tìm thấy vị trí hiển thị.")
+    cap = max(1, int(slot.get("capacity") or 1))
+    q("DELETE FROM photo_placements WHERE slot_id=?", (slot_id,))
+    saved = 0
+    for idx, it in enumerate(b.items[:cap]):
+        m = q("SELECT id FROM memories WHERE id=?", (it.memory_id,), one=True)
+        if not m: continue
+        q("INSERT INTO photo_placements(memory_id,slot_id,ord,focal_x,focal_y,zoom) VALUES(?,?,?,?,?,?)",
+          (it.memory_id, slot_id, idx, float(it.focal_x), float(it.focal_y), float(it.zoom)))
+        saved += 1
+    return {"ok": True, "slot_id": slot_id, "count": saved}
+
+@app.post("/api/admin/memories/reorder")
+def reorder_memories(b: ReorderIdsIn, _=Depends(admin)):
+    for idx, mid in enumerate(b.ids, start=1):
+        q("UPDATE memories SET ord=? WHERE id=?", (idx, int(mid)))
+    return {"ok": True, "count": len(b.ids)}
+
 @app.get("/api/memories")
 def memories(request: Request):
     w = "" if is_admin(request) else "WHERE secret=0 OR secret IS NULL "
@@ -874,10 +909,9 @@ async def open_upload(request: Request, caption: str = Form("", max_length=300),
     row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
     return {"ok": True, "id": row["id"] if row else None, "file": f, "thumb": th, "caption": caption.strip(), "created": now}
 
-# Bộ đệm phiên upload phân mảnh (resumable) cho video/ảnh lớn
+# Bộ đệm phiên upload phân mảnh (resumable) lưu metadata ra đĩa để chạy ổn định trên multi-worker
 _CHUNK_DIR = Path(tempfile.gettempdir()) / "b1k40_chunks"
 _CHUNK_DIR.mkdir(parents=True, exist_ok=True)
-_CHUNK_SESSIONS = {}  # upload_id -> {email, kind, filename, total_size, media_hash, path, created}
 
 class ChunkInit(BaseModel):
     kind: str = Field("photo", pattern="^(photo|video)$")
@@ -893,13 +927,29 @@ class FirebaseMediaReg(BaseModel):
     duration: float = Field(0.0, ge=0.0, le=7200.0)
     media_hash: str = Field("", max_length=128)
 
+def _chunk_meta_path(uid: str) -> Path:
+    safe = re.sub(r"[^a-f0-9]", "", uid or "")
+    return _CHUNK_DIR / (safe + ".json")
+
+def _read_chunk_meta(uid: str):
+    mp = _chunk_meta_path(uid)
+    if not mp.is_file(): return None
+    try: return json.loads(mp.read_text(encoding="utf-8"))
+    except Exception: return None
+
+def _write_chunk_meta(uid: str, meta: dict):
+    _chunk_meta_path(uid).write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
+
 def _gc_chunks():
     now = time.time()
-    for uid, meta in list(_CHUNK_SESSIONS.items()):
-        if now - meta["created"] > 3600:
-            try: Path(meta["path"]).unlink(missing_ok=True)
-            except Exception: pass
-            _CHUNK_SESSIONS.pop(uid, None)
+    for mp in _CHUNK_DIR.glob("*.json"):
+        try:
+            meta = json.loads(mp.read_text(encoding="utf-8"))
+            if now - float(meta.get("created") or 0) > 3600:
+                Path(meta.get("path") or "").unlink(missing_ok=True)
+                mp.unlink(missing_ok=True)
+        except Exception:
+            pass
 
 @app.post("/api/open-upload/init")
 def open_upload_init(b: ChunkInit, request: Request):
@@ -919,10 +969,10 @@ def open_upload_init(b: ChunkInit, request: Request):
     uid = uuid.uuid4().hex
     p = _CHUNK_DIR / (uid + ".part")
     p.write_bytes(b"")
-    _CHUNK_SESSIONS[uid] = {
+    _write_chunk_meta(uid, {
         "email": u["email"], "kind": b.kind, "filename": b.filename,
         "total_size": b.total_size, "media_hash": b.media_hash, "path": str(p), "created": time.time(),
-    }
+    })
     return {"ok": True, "upload_id": uid, "chunk_size": 2 * 1024 * 1024}
 
 @app.post("/api/open-upload/chunk")
@@ -931,8 +981,8 @@ async def open_upload_chunk(request: Request, upload_id: str = Form(..., max_len
     u = _google_user(request)
     if not u:
         raise HTTPException(401, "Vui lòng đăng nhập bằng Google.")
-    meta = _CHUNK_SESSIONS.get(upload_id)
-    if not meta or meta["email"] != u["email"]:
+    meta = _read_chunk_meta(upload_id)
+    if not meta or meta["email"] != u["email"] or not Path(meta["path"]).is_file():
         raise HTTPException(404, "Phiên tải lên không tồn tại hoặc đã hết hạn.")
     data = await chunk.read(3 * 1024 * 1024)
     if offset + len(data) > meta["total_size"] + 1024:
@@ -941,6 +991,7 @@ async def open_upload_chunk(request: Request, upload_id: str = Form(..., max_len
         fh.seek(offset)
         fh.write(data)
     meta["created"] = time.time()
+    _write_chunk_meta(upload_id, meta)
     return {"ok": True, "received": offset + len(data)}
 
 @app.post("/api/open-upload/complete")
@@ -950,14 +1001,15 @@ async def open_upload_complete(request: Request, upload_id: str = Form(..., max_
     u = _google_user(request)
     if not u:
         raise HTTPException(401, "Vui lòng đăng nhập bằng Google.")
-    meta = _CHUNK_SESSIONS.pop(upload_id, None)
-    if not meta or meta["email"] != u["email"]:
+    meta = _read_chunk_meta(upload_id)
+    if not meta or meta["email"] != u["email"] or not Path(meta["path"]).is_file():
         raise HTTPException(404, "Phiên tải lên không tồn tại hoặc đã hết hạn.")
     p = Path(meta["path"])
     try:
         raw = p.read_bytes()
     finally:
         p.unlink(missing_ok=True)
+        _chunk_meta_path(upload_id).unlink(missing_ok=True)
     kind = meta["kind"]
     th = None
     if thumb and thumb.filename:

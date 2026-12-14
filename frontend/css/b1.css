@@ -2608,36 +2608,58 @@ html[data-motion="lite"] .strip-dusk::after {
   .story-stage { max-height: 66vh; }
 }
 
-/* Trang Gửi ảnh tự do (/upload/) — đăng nhập Google + hàng chờ nhiều ảnh + chú thích */
+/* Trang Gửi ảnh & video tự do (/upload/) — Artbook Lê Quý Đôn + bố cục cân đối không đè header */
 .up-shell {
   position: relative;
   display: grid;
   grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
-  gap: 32px 4vw;
+  gap: 28px clamp(24px, 3.6vw, 52px);
   align-items: start;
   min-height: calc(100vh - 180px);
-  padding: 118px 5vw 9vh;
-  background: var(--paper-1);
+  padding: 132px clamp(64px, 5.6vw, 88px) 9vh 5vw;
+  background: radial-gradient(ellipse 74% 58% at 92% 6%, rgba(255, 232, 178, .36) 0%, transparent 62%), var(--paper-1);
   color: var(--ink);
   overflow-x: clip;
 }
-.up-shell > * { position: relative; z-index: 1; }
-.up-shell::after {
-  content: "";
-  position: absolute;
-  left: 3vw; bottom: 18px;
-  width: clamp(240px, 26vw, 370px); height: clamp(106px, 11.5vw, 164px);
-  pointer-events: none; z-index: 0;
-  opacity: .74;
-  background: url('/assets/school/lqddn-gate.svg') center / contain no-repeat;
+.up-shell > *:not(.art-svg) { position: relative; z-index: 2; }
+.up-shell::after { display: none; }
+.art-phuong-up {
+  right: -28px; top: 44px;
+  width: clamp(260px, 30vw, 440px);
+  opacity: .88;
+  animation: art-breeze 10.5s ease-in-out infinite alternate;
+  transform-origin: 92% 10%;
+  z-index: 1;
+}
+.art-sun-up {
+  right: clamp(24px, 5vw, 90px); bottom: 28px;
+  width: clamp(160px, 16vw, 230px);
+  opacity: .34;
+  animation: art-spin-slow 72s linear infinite;
+  z-index: 0;
 }
 .up-head, .up-main { min-width: 0; }
-.up-lead { margin: 18px 0 0; max-width: 44ch; font-size: var(--fs-16); line-height: 1.65; color: var(--ink-soft); }
+.up-head .ed-mega { font-size: clamp(2.4rem, 4.4vw, 4.3rem); line-height: 1.18; }
+.up-head .ed-outline { font-size: clamp(1.45rem, 2.6vw, 2.5rem); line-height: 1.24; }
+.up-lead { margin: 14px 0 0; max-width: 42ch; font-size: var(--fs-15, .95rem); line-height: 1.65; color: var(--ink-soft); }
+.up-campus-art {
+  position: relative;
+  margin-top: 28px;
+  padding-top: 12px;
+  max-width: 420px;
+}
+.up-art-gate { width: 100%; height: auto; opacity: .94; filter: drop-shadow(0 8px 18px rgba(42, 10, 14, .08)); }
+.up-art-lotus {
+  position: absolute; right: -18px; bottom: -26px;
+  width: 48%; height: auto; opacity: .9;
+  animation: art-breeze 12s ease-in-out infinite alternate;
+  transform-origin: 70% 85%;
+}
 .up-card {
-  background: var(--paper-2);
-  padding: 28px 30px;
-  border: 1px solid rgba(42, 10, 14, .14);
-  box-shadow: var(--shadow-paper);
+  background: rgba(246, 239, 233, .92);
+  padding: 26px 28px;
+  border: 1px solid rgba(143, 10, 27, .18);
+  box-shadow: 0 12px 32px rgba(42, 10, 14, .08);
 }
 .up-gate { max-width: 520px; }
 .up-note { margin: 0 0 18px; font-size: var(--fs-14); line-height: 1.6; color: var(--ink-soft); }

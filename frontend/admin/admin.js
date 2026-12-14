@@ -177,9 +177,14 @@ async function Settings(root){
   root.append(h('div',{class:'card'},h('h3',{},'Đổi mật khẩu quản trị'),fld('Mật khẩu hiện tại',pw.o),h('div',{class:'row2'},fld('Mật khẩu mới (ít nhất 8 ký tự)',pw.n),fld('Nhập lại mật khẩu mới',pw.c)),h('button',{class:'btn pri',type:'button',onclick:async()=>{if(pw.n.value!==pw.c.value)return toast('Hai mật khẩu mới chưa khớp',1);try{await api('/admin/password',{json:{old:pw.o.value,new:pw.n.value}});toast('Đã đổi mật khẩu');pw.o.value=pw.n.value=pw.c.value=''}catch(e){toast(e.message,1)}}},'Đổi mật khẩu')));
   root.append(h('div',{class:'card'},h('h3',{},'Sao lưu'),h('p',{class:'mute'},'Một file .zip gồm toàn bộ dữ liệu, ảnh, video, nhạc và mã lớp. Khôi phục bằng restore_backup.py. Giữ file ở nơi an toàn.'),h('button',{class:'btn',type:'button',onclick:backup},'Tải bản sao lưu')));
 }
+/* ======================= Visual Media CMS ======================= */
+async function Visual(root){
+  if(window.B1VisualCMS)window.B1VisualCMS(root,{h,api,upload,U,toast,confirmBox,modal});
+  else root.replaceChildren(h('p',{class:'empty'},'Không tải được module Biên tập trực quan.'));
+}
 /* ======================= Khung trang, đăng nhập ======================= */
-const NAV=[['dash','Tổng quan'],['photos','Ảnh & video'],['people','Thành viên'],['chapters','Chương'],['content','Nội dung & duyệt'],['music','Nhạc'],['files','Tệp & dung lượng'],['settings','Cài đặt']];
-const PAGES={dash:Dash,photos:Photos,people:People,chapters:Chapters,content:Content,music:Music,files:Files,settings:Settings};
+const NAV=[['dash','Tổng quan'],['visual','Biên tập trực quan'],['photos','Ảnh & video'],['people','Thành viên'],['chapters','Chương'],['content','Nội dung & duyệt'],['music','Nhạc'],['files','Tệp & dung lượng'],['settings','Cài đặt']];
+const PAGES={dash:Dash,visual:Visual,photos:Photos,people:People,chapters:Chapters,content:Content,music:Music,files:Files,settings:Settings};
 function logout(){try{localStorage.removeItem('adm-token')}catch(e){}TOKEN='';fetch(API+'/api/logout',{method:'POST',headers:{'X-Requested-With':'fetch'},credentials:API?'include':'same-origin'}).catch(()=>{});showLogin()}
 function showLogin(msg){let err;const form=h('form',{onsubmit:async e=>{e.preventDefault();try{const r=await api('/login',{json:{username:form.u.value,password:form.p.value}});TOKEN=r.token||'';try{localStorage.setItem('adm-token',TOKEN)}catch(x){}boot()}catch(x){err.textContent=x.message}}},h('h1',{},'Quản trị'),h('p',{},'Kỷ yếu điện tử'),fld('Tên đăng nhập',h('input',{name:'u',value:'admin',autocomplete:'username',required:true})),fld('Mật khẩu',h('input',{name:'p',type:'password',autocomplete:'current-password',required:true})),h('button',{class:'btn pri',type:'submit'},'Đăng nhập'),err=h('p',{class:'errtxt'},msg||''));$('#app').replaceChildren(h('div',{class:'login'},form))}
 function shell(){const nav=NAV.map(([k,t])=>{const n=k==='content'?(STATS.guest_pending||0)+(STATS.subs||0):0;return h('a',{href:'#/'+k,'data-k':k,onclick:()=>{if(location.hash==='#/'+k)route()}},t,n?h('span',{class:'pill'},String(n)):null)});

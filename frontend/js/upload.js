@@ -75,16 +75,41 @@ function hdrs(extra){
   if(gToken)h['X-Google-Token']=gToken;
   return h;
 }
+function friendlyErr(status,detail,path){
+  if(status===401)return 'Phiên đăng nhập Google đã hết hạn — hãy bấm Đăng xuất rồi đăng nhập lại.';
+  if(status===403)return 'Yêu cầu bị chặn quyền truy cập (403). Vui lòng tải lại trang.';
+  if(status===404){
+    if(String(path||'').includes('open-upload/init'))return 'Máy chủ chưa cập nhật API tải video phân mảnh (/api/open-upload/init trả về 404). Hãy redeploy backend lên Render.';
+    return detail||'Phiên tải lên không còn tồn tại (404) — hãy bấm "Thử lại mục lỗi".';
+  }
+  if(status===413)return detail||'Tệp vượt quá giới hạn dung lượng cho phép — hãy chọn chế độ nén nhỏ hơn.';
+  if(status===429)return 'Bạn gửi quá nhiều tệp trong thời gian ngắn. Chờ vài phút rồi thử lại.';
+  if(status>=500)return 'Máy chủ lưu trữ tạm thời gặp sự cố ('+status+'). Hãy bấm "Thử lại mục lỗi".';
+  if(!status)return 'Mất kết nối mạng hoặc máy chủ đang khởi động lại — bấm "Thử lại mục lỗi" để tiếp tục.';
+  return detail||('Lỗi tải lên ('+status+')');
+}
 async function apiJson(path,opt={}){
-  const r=await fetch(API+'/api'+path,{
-    method:opt.method||'GET',
-    headers:hdrs(opt.json?{'Content-Type':'application/json'}:{}),
-    body:opt.json?JSON.stringify(opt.json):opt.body,
-    credentials:API?'include':'same-origin'
-  });
+  let r;
+  try{
+    r=await fetch(API+'/api'+path,{
+      method:opt.method||'GET',
+      headers:hdrs(opt.json?{'Content-Type':'application/json'}:{}),
+      body:opt.json?JSON.stringify(opt.json):opt.body,
+      credentials:API?'include':'same-origin'
+    });
+  }catch(netErr){
+    console.error('[B1Upload] Network error:',{path,error:String(netErr)});
+    const e=new Error(friendlyErr(0,'',path));e.status=0;throw e;
+  }
   let d=null;
   try{d=await r.json()}catch(e){}
-  if(!r.ok)throw new Error((d&&d.detail)||('Lỗi '+r.status));
+  if(!r.ok){
+    const rawDetail=(d&&typeof d.detail==='string')?d.detail:'';
+    console.error('[B1Upload] HTTP error:',{path,status:r.status,detail:d});
+    const e=new Error(friendlyErr(r.status,rawDetail,path));
+    e.status=r.status;e.rawDetail=rawDetail;
+    throw e;
+  }
   return d;
 }
 function mediaUrl(name){
@@ -306,10 +331,26 @@ async function uploadItemChunked(item){
   const hash=await vt.sha256File(sendFile);
   let chunkSize=2*1024*1024;
   if(!item.uploadId){
-    const init=await apiJson('/open-upload/init',{
-      method:'POST',
-      json:{kind:item.kind,filename:sendFile.name,total_size:sendFile.size,media_hash:hash}
-    });
+    let init;
+    try{
+      init=await apiJson('/open-upload/init',{
+        method:'POST',
+        json:{kind:item.kind,filename:sendFile.name,total_size:sendFile.size,media_hash:hash}
+      });
+    }catch(initErr){
+      // Fallback sang POST /api/open-upload cho ảnh nếu backend chưa có endpoint /init (404)
+      if(initErr&&initErr.status===404&&item.kind==='photo'){
+        const thumbFile=await makeImgThumb(sendFile);
+        const fd=new FormData();
+        fd.set('file',sendFile);
+        if(thumbFile)fd.set('thumb',thumbFile);
+        fd.set('caption',item.caption.trim());
+        await apiJson('/open-upload',{method:'POST',body:fd});
+        item.status='done';item.statusText='Đã lưu ảnh vào kho';item.pct=100;renderQueue();
+        return;
+      }
+      throw initErr;
+    }
     if(init.duplicate){
       item.status='done';item.statusText='Tệp đã có trong kho trước đó';item.pct=100;renderQueue();
       return;
@@ -333,6 +374,7 @@ async function uploadItemChunked(item){
         ok=true;break;
       }catch(err){
         lastErr=err;
+        if(err&&err.status===404){item.uploadId='';item.offset=0;throw err}
         await new Promise(r=>setTimeout(r,600*(attempt+1)));
       }
     }
