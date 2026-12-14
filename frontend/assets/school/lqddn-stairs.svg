@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 460" fill="none" role="img" aria-label="Minh họa cầu thang xoắn ốc và khung cửa kính nắng chiều trường Lê Quý Đôn">
+  <defs>
+    <linearGradient id="st-sky" x1="0" y1="0" x2="0.8" y2="1">
+      <stop offset="0%" stop-color="#FFE8A8"/>
+      <stop offset="48%" stop-color="#F7C56E"/>
+      <stop offset="100%" stop-color="#E68B55"/>
+    </linearGradient>
+    <linearGradient id="st-beam" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#FCBF49" stop-opacity="0.06"/>
+    </linearGradient>
+    <linearGradient id="st-rail" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8F0A1B"/>
+      <stop offset="55%" stop-color="#C94A32"/>
+      <stop offset="100%" stop-color="#6E1E19"/>
+    </linearGradient>
+    <linearGradient id="st-step" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FAF4EE"/>
+      <stop offset="100%" stop-color="#E6C9B0"/>
+    </linearGradient>
+    <linearGradient id="st-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#40916C"/>
+      <stop offset="100%" stop-color="#1B4332"/>
+    </linearGradient>
+    <clipPath id="st-win-clip">
+      <path d="M58 44 C138 18 250 18 322 48 L322 394 C248 372 138 372 58 394 Z"/>
+    </clipPath>
+  </defs>
+
+  <!-- Khung cửa kính cong ngập nắng chiều -->
+  <g clip-path="url(#st-win-clip)">
+    <rect x="48" y="12" width="284" height="394" fill="url(#st-sky)"/>
+    <!-- Tán cây xanh bên ngoài cửa kính -->
+    <circle cx="96" cy="274" r="68" fill="url(#st-green)" opacity="0.82"/>
+    <circle cx="286" cy="146" r="74" fill="url(#st-green)" opacity="0.78"/>
+    <circle cx="234" cy="322" r="62" fill="#2D6A4F" opacity="0.72"/>
+    <!-- Điểm hoa phượng đỏ lấp ló sau cửa kính -->
+    <circle cx="256" cy="138" r="14" fill="#D62828" opacity="0.85"/>
+    <circle cx="276" cy="152" r="11" fill="#F25C3B" opacity="0.82"/>
+    <circle cx="114" cy="242" r="12" fill="#E6392E" opacity="0.8"/>
+    <!-- Vệt nắng chiều xiên qua cửa kính -->
+    <polygon points="56,74 202,24 316,204 148,256" fill="url(#st-beam)"/>
+    <polygon points="148,186 284,136 334,316 194,364" fill="url(#st-beam)"/>
+  </g>
+
+  <!-- Khung chia ô kính -->
+  <path d="M58 44 C138 18 250 18 322 48 L322 394 C248 372 138 372 58 394 Z" stroke="#6E3528" stroke-width="3.2" fill="none"/>
+  <g stroke="#6E3528" stroke-width="1.8" opacity="0.65">
+    <line x1="122" y1="28" x2="122" y2="384"/>
+    <line x1="190" y1="24" x2="190" y2="378"/>
+    <line x1="258" y1="28" x2="258" y2="384"/>
+    <path d="M58 118 C138 98 248 98 322 120"/>
+    <path d="M58 196 C138 176 248 176 322 198"/>
+    <path d="M58 274 C138 254 248 254 322 276"/>
+    <path d="M58 346 C138 326 248 326 322 348"/>
+  </g>
+
+  <!-- Thân cầu thang xoắn ốc uốn cong -->
+  <path d="M36 98 C154 124 288 170 304 236 C316 288 220 324 74 352 L74 388 C228 360 326 318 314 256 C300 186 164 140 36 116 Z" fill="url(#st-step)" stroke="#8C321C" stroke-width="1.6"/>
+
+  <!-- Tay vịn đỏ rượu uốn xoắn nổi bật -->
+  <path d="M32 94 C154 120 290 168 306 234 C318 286 222 322 72 350" stroke="url(#st-rail)" stroke-width="6.5" stroke-linecap="round"/>
+  <path d="M32 126 C150 150 274 194 288 250 C298 294 210 328 72 362" stroke="#B84A2D" stroke-width="2.4" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Song lan can dọc -->
+  <g stroke="#8F0A1B" stroke-width="1.6" opacity="0.72">
+    <line x1="74" y1="104" x2="74" y2="134"/>
+    <line x1="114" y1="114" x2="114" y2="144"/>
+    <line x1="154" y1="126" x2="154" y2="156"/>
+    <line x1="194" y1="140" x2="194" y2="170"/>
+    <line x1="234" y1="158" x2="234" y2="188"/>
+    <line x1="270" y1="182" x2="268" y2="212"/>
+    <line x1="292" y1="214" x2="286" y2="244"/>
+    <line x1="272" y1="272" x2="260" y2="300"/>
+    <line x1="224" y1="306" x2="214" y2="332"/>
+    <line x1="168" y1="328" x2="162" y2="352"/>
+    <line x1="116" y1="342" x2="112" y2="364"/>
+  </g>
+
+  <!-- Bậc thềm dưới cùng -->
+  <path d="M46 402 C142 380 242 380 330 408" stroke="#8C321C" stroke-width="3" stroke-linecap="round" opacity="0.7"/>
+  <path d="M62 424 C150 406 238 406 320 430" stroke="#B84A2D" stroke-width="2" stroke-linecap="round" opacity="0.45"/>
+</svg>

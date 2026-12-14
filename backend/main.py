@@ -1,4 +1,5 @@
 import html as _html, json, os, re, tempfile, time, unicodedata, zipfile, uuid, hmac, hashlib, secrets, sqlite3
+import urllib.request, urllib.parse, urllib.error
 from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
@@ -24,12 +25,13 @@ CREATE TABLE IF NOT EXISTS memories(id INTEGER PRIMARY KEY, title TEXT, category
 CREATE TABLE IF NOT EXISTS guestbook(id INTEGER PRIMARY KEY, name TEXT, text TEXT, approved INTEGER DEFAULT 0, created REAL);
 CREATE TABLE IF NOT EXISTS chapters(id INTEGER PRIMARY KEY, slug TEXT UNIQUE, number INTEGER, title TEXT, subtitle TEXT, period TEXT, intro TEXT, quote TEXT);
 CREATE TABLE IF NOT EXISTS tracks(id INTEGER PRIMARY KEY, title TEXT, artist TEXT, chapter_id INTEGER, audio TEXT, cover TEXT, link TEXT, ord INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, title TEXT, caption TEXT, year INTEGER, text TEXT, file TEXT, thumb TEXT, created REAL, status TEXT DEFAULT 'pending', proposed_placements TEXT DEFAULT '');
+CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, title TEXT, caption TEXT, year INTEGER, text TEXT, file TEXT, thumb TEXT, created REAL, status TEXT DEFAULT 'pending', proposed_placements TEXT DEFAULT '', uploader_email TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS files(name TEXT PRIMARY KEY, data BYTEA, ctype TEXT, secret INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS stories(id INTEGER PRIMARY KEY, text TEXT, author TEXT, kind TEXT, secret INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS capsules(id INTEGER PRIMARY KEY, name TEXT, text TEXT, open_at TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS photo_placements(id INTEGER PRIMARY KEY, memory_id INTEGER, slot_id TEXT, ord INTEGER DEFAULT 0, focal_x REAL DEFAULT 50, focal_y REAL DEFAULT 50, zoom REAL DEFAULT 1.0);
+CREATE TABLE IF NOT EXISTS google_sessions(token TEXT PRIMARY KEY, sub TEXT, email TEXT, name TEXT, picture TEXT, expires REAL);
 """
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")            # chuỗi kết nối Neon; để trống thì dùng SQLite
@@ -69,7 +71,7 @@ def check_pw(p, stored):
 
 MIGRATIONS = (("members", "photo TEXT"), ("members", "intro TEXT"), ("members", "fun TEXT"), ("memories", "caption TEXT"), ("memories", "chapter_id INTEGER"),
               ("memories", "taken TEXT"), ("memories", "place TEXT"), ("memories", "featured INTEGER DEFAULT 0"), ("memories", "ord INTEGER DEFAULT 0"),
-              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"), ("submissions", "proposed_placements TEXT DEFAULT ''"))
+              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"), ("submissions", "proposed_placements TEXT DEFAULT ''"), ("submissions", "uploader_email TEXT DEFAULT ''"))
 
 def init_schema():
     if PG:
@@ -109,9 +111,9 @@ async def guard(request: Request, call_next):
         return JSONResponse({"detail": "Yêu cầu không hợp lệ."}, 403)
     r = await call_next(request)
     r.headers.update({
-        "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "same-origin",
-        "Content-Security-Policy": "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; "
-                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self'; base-uri 'none'; frame-ancestors 'none'"})
+        "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin",
+        "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
+                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://kyyeu-api-gtui.onrender.com; base-uri 'none'; frame-ancestors 'none'"})
     return r
 
 def _admin_token(request):   # Authorization: Bearer ... (dùng được khi web và backend ở hai địa chỉ khác nhau) hoặc cookie
@@ -577,7 +579,7 @@ ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split
 if ORIGINS:
     from starlette.middleware.cors import CORSMiddleware
     app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-                       allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Member-Token"], expose_headers=["Content-Range", "Accept-Ranges"])
+                       allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Member-Token", "X-Google-Token"], expose_headers=["Content-Range", "Accept-Ranges"])
 
 class PwChange(BaseModel): old: str = Field("", max_length=100); new: str = Field("", max_length=100)
 
@@ -600,7 +602,7 @@ def admin_stats(_=Depends(admin)):
             "tracks": _cnt("SELECT COUNT(*) AS n FROM tracks"), "capsules": _cnt("SELECT COUNT(*) AS n FROM capsules"),
             "guest": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=1"), "guest_pending": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=0"),
             "subs": _cnt("SELECT COUNT(*) AS n FROM submissions WHERE status='pending'"), "files": _cnt("SELECT COUNT(*) AS n FROM files"),
-            "bytes": int(_cnt("SELECT COALESCE(SUM(length(data)),0) AS n FROM files")), "has_code": bool(code and code["v"]), "db": "postgres" if PG else "sqlite"}
+            "bytes": int(_cnt("SELECT COALESCE(SUM(length(data)),0) AS n FROM files")), "has_code": bool(code and code["v"]), "google_client_id": _google_client_id(), "db": "postgres" if PG else "sqlite"}
 
 def _refs():
     r = {}
@@ -745,9 +747,130 @@ async def submit(request: Request, name: str = Form(..., min_length=1, max_lengt
       (kind, name.strip(), title.strip(), caption.strip(), year or None, text.strip(), f, th, time.time(), json.dumps(prop, ensure_ascii=False)))
     return {"ok": True}
 
+# ==========================================================================
+# GOOGLE AUTH & GỬI ẢNH TỰ DO (lưu vào submissions cho admin duyệt/sử dụng)
+# ==========================================================================
+class GoogleCred(BaseModel):
+    credential: str = Field(..., min_length=20, max_length=4096)
+
+class GoogleCid(BaseModel):
+    client_id: str = Field("", max_length=200)
+
+def _google_client_id():
+    env_cid = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    if env_cid: return env_cid
+    r = q("SELECT v FROM settings WHERE k='google_client_id'", one=True)
+    return (r["v"] or "").strip() if r else ""
+
+def _google_token(request: Request):
+    return (request.headers.get("x-google-token") or request.cookies.get("gsid") or "").strip()
+
+def _google_user(request: Request):
+    t = _google_token(request)
+    if not t: return None
+    h = hashlib.sha256(("g:" + t).encode()).hexdigest()
+    r = q("SELECT sub,email,name,picture,expires FROM google_sessions WHERE token=?", (h,), one=True)
+    if not r or r["expires"] <= time.time(): return None
+    return {"sub": r["sub"], "email": r["email"], "name": r["name"], "picture": r["picture"]}
+
+def _verify_google_id_token(id_token: str, expected_aud: str):
+    url = "https://oauth2.googleapis.com/tokeninfo?id_token=" + urllib.parse.quote(id_token, safe="")
+    try:
+        req = urllib.request.Request(url, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        raise HTTPException(401, "Không xác thực được phiên đăng nhập Google. Vui lòng thử lại.")
+    if not expected_aud or info.get("aud") != expected_aud:
+        raise HTTPException(401, "Mã xác thực Google không khớp ứng dụng.")
+    if str(info.get("email_verified", "")).lower() != "true":
+        raise HTTPException(401, "Tài khoản Google chưa xác minh email.")
+    try:
+        if int(info.get("exp") or 0) <= time.time():
+            raise HTTPException(401, "Phiên đăng nhập Google đã hết hạn.")
+    except ValueError:
+        raise HTTPException(401, "Mã xác thực Google không hợp lệ.")
+    email = (info.get("email") or "").strip().lower()
+    if not email:
+        raise HTTPException(401, "Không đọc được email từ tài khoản Google.")
+    return {
+        "sub": str(info.get("sub") or ""),
+        "email": email,
+        "name": (info.get("name") or email.split("@")[0]).strip()[:60],
+        "picture": (info.get("picture") or "").strip()[:300],
+    }
+
+@app.get("/api/auth/google/me")
+def google_me(request: Request):
+    u = _google_user(request)
+    return {"client_id": _google_client_id(), "signed_in": bool(u), "user": u}
+
+@app.post("/api/auth/google")
+def google_login(b: GoogleCred, request: Request, res: Response):
+    limit("gauth:" + request.client.host, 20, 300)
+    cid = _google_client_id()
+    if not cid:
+        raise HTTPException(503, "Quản trị viên chưa cấu hình Google Client ID.")
+    u = _verify_google_id_token(b.credential, cid)
+    t = secrets.token_urlsafe(32)
+    h = hashlib.sha256(("g:" + t).encode()).hexdigest()
+    q("DELETE FROM google_sessions WHERE expires<=?", (time.time(),))
+    q("INSERT INTO google_sessions(token,sub,email,name,picture,expires) VALUES(?,?,?,?,?,?)",
+      (h, u["sub"], u["email"], u["name"], u["picture"], time.time() + 30 * 86400))
+    res.set_cookie("gsid", t, **_ck(30))
+    return {"ok": True, "token": t, "user": u}
+
+@app.post("/api/auth/google/logout")
+def google_logout(request: Request, res: Response):
+    t = _google_token(request)
+    if t:
+        q("DELETE FROM google_sessions WHERE token=?", (hashlib.sha256(("g:" + t).encode()).hexdigest(),))
+    res.delete_cookie("gsid")
+    return {"ok": True}
+
+@app.post("/api/admin/google-client-id")
+def set_google_client_id(b: GoogleCid, _=Depends(admin)):
+    cid = b.client_id.strip()
+    q("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", ("google_client_id", cid))
+    return {"ok": True, "client_id": cid}
+
+@app.post("/api/open-upload")
+async def open_upload(request: Request, caption: str = Form("", max_length=300),
+                      file: UploadFile | None = File(None), thumb: UploadFile | None = File(None)):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google để gửi ảnh.")
+    limit("openup:" + u["email"], 30, 3600)
+    if not (file and file.filename):
+        raise HTTPException(400, "Hãy chọn một ảnh.")
+    d = await file.read(MAX_UPLOAD + 1)
+    if len(d) > MAX_UPLOAD:
+        raise HTTPException(413, "Ảnh tối đa 6 MB.")
+    e = _img_ext(d)
+    if not e:
+        raise HTTPException(400, "Chỉ nhận ảnh JPG, PNG hoặc WebP.")
+    th = None
+    if thumb and thumb.filename:
+        t_bytes = await thumb.read(1024 * 1024 + 1); te = _img_ext(t_bytes)
+        if te and len(t_bytes) <= 1024 * 1024:
+            th = save_file(t_bytes, te, 1)
+    f = save_file(d, e, 1)
+    now = time.time()
+    q("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,created,status,proposed_placements,uploader_email) VALUES('photo',?,'',?,NULL,'',?,?,?,'pending','[]',?)",
+      (u["name"], caption.strip(), f, th, now, u["email"]))
+    row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
+    return {"ok": True, "id": row["id"] if row else None, "file": f, "thumb": th, "caption": caption.strip(), "created": now}
+
+@app.get("/api/open-upload/mine")
+def open_upload_mine(request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Cần đăng nhập Google.")
+    return q("SELECT id,caption,file,thumb,created,status FROM submissions WHERE uploader_email=? AND kind='photo' ORDER BY id DESC LIMIT 40", (u["email"],))
+
 @app.get("/api/admin/submissions")
 def admin_subs(_=Depends(admin)):
-    rows = q("SELECT id,kind,name,title,caption,year,text,file,thumb,created,proposed_placements FROM submissions WHERE status='pending' ORDER BY id")
+    rows = q("SELECT id,kind,name,title,caption,year,text,file,thumb,created,proposed_placements,uploader_email FROM submissions WHERE status='pending' ORDER BY id")
     for r in rows:
         try: r["proposed_placements"] = json.loads(r.get("proposed_placements") or "[]")
         except Exception: r["proposed_placements"] = []
@@ -803,7 +926,11 @@ def healthz(): return {"ok": True}
 @app.get("/uploads/{name}")
 def get_upload(name: str, request: Request):
     r = q("SELECT data,ctype,secret FROM files WHERE name=?", (name,), one=True)
-    if r and r.get("secret") and not is_member(request): raise HTTPException(404, "Không tìm thấy ảnh.")
+    if r and r.get("secret") and not is_member(request):
+        u = _google_user(request)
+        own = u and q("SELECT 1 FROM submissions WHERE uploader_email=? AND (file=? OR thumb=?)", (u["email"], name, name), one=True)
+        if not own:
+            raise HTTPException(404, "Không tìm thấy ảnh.")
     if r:
         data, hd = bytes(r["data"]), {"Cache-Control": "private, max-age=3600" if r.get("secret") else "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"}
         rg = request.headers.get("range", "")

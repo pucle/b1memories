@@ -1,0 +1,117 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 300" fill="none" role="img" aria-label="Minh họa màu cổng trường THPT Chuyên Lê Quý Đôn Đà Nẵng">
+  <defs>
+    <radialGradient id="lg-sun" cx="46%" cy="38%" r="48%">
+      <stop offset="0%" stop-color="#FFE6A3" stop-opacity="0.92"/>
+      <stop offset="45%" stop-color="#F4A226" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#F4A226" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="lg-arch" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6BB7DF"/>
+      <stop offset="55%" stop-color="#4793BF"/>
+      <stop offset="100%" stop-color="#2D6E96"/>
+    </linearGradient>
+    <linearGradient id="lg-pillar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D96B43"/>
+      <stop offset="55%" stop-color="#B84A2D"/>
+      <stop offset="100%" stop-color="#8C321C"/>
+    </linearGradient>
+    <linearGradient id="lg-wall" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#C95838"/>
+      <stop offset="100%" stop-color="#943620"/>
+    </linearGradient>
+    <linearGradient id="lg-bldg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7DFC4"/>
+      <stop offset="100%" stop-color="#E6BA95"/>
+    </linearGradient>
+    <linearGradient id="lg-foliage" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#40916C"/>
+      <stop offset="100%" stop-color="#1B4332"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Nắng vàng mùa hè sau dãy phòng học -->
+  <ellipse cx="320" cy="126" rx="230" ry="118" fill="url(#lg-sun)"/>
+  <circle cx="318" cy="112" r="56" fill="#FFE6A3" opacity="0.55"/>
+
+  <!-- Dáng dãy nhà học ấm phía sau cổng -->
+  <g opacity="0.88">
+    <rect x="132" y="120" width="320" height="144" rx="2" fill="url(#lg-bldg)"/>
+    <!-- Ô cửa kính hành lang -->
+    <g fill="#B86B43" opacity="0.35">
+      <rect x="150" y="138" width="38" height="26"/>
+      <rect x="198" y="138" width="38" height="26"/>
+      <rect x="246" y="138" width="38" height="26"/>
+      <rect x="358" y="138" width="42" height="36"/>
+      <rect x="408" y="138" width="32" height="26"/>
+      <rect x="150" y="176" width="38" height="26"/>
+      <rect x="198" y="176" width="38" height="26"/>
+      <rect x="246" y="176" width="38" height="26"/>
+      <rect x="358" y="184" width="42" height="44"/>
+    </g>
+  </g>
+
+  <!-- Tán cây xanh hai bên sân trường -->
+  <g fill="url(#lg-foliage)">
+    <circle cx="96" cy="188" r="54" opacity="0.9"/>
+    <circle cx="144" cy="176" r="40" opacity="0.85"/>
+    <circle cx="62" cy="218" r="42" opacity="0.92"/>
+    <circle cx="574" cy="158" r="56" opacity="0.92"/>
+    <circle cx="622" cy="196" r="46" opacity="0.88"/>
+    <circle cx="526" cy="182" r="36" opacity="0.85"/>
+  </g>
+
+  <!-- Cây phượng đỏ nở rực sau cánh cổng trái (như ảnh thật Lê Quý Đôn!) -->
+  <g>
+    <path d="M222 264 C216 226 226 196 254 176" stroke="#5A2A1E" stroke-width="4.5" stroke-linecap="round"/>
+    <path d="M224 214 C202 200 186 196 170 188" stroke="#5A2A1E" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="248" cy="172" r="18" fill="#D62828" opacity="0.92"/>
+    <circle cx="266" cy="182" r="14" fill="#F25C3B" opacity="0.9"/>
+    <circle cx="232" cy="182" r="13" fill="#E6392E" opacity="0.88"/>
+    <circle cx="182" cy="184" r="14" fill="#D62828" opacity="0.88"/>
+    <circle cx="168" cy="194" r="10" fill="#F77F00" opacity="0.85"/>
+    <circle cx="254" cy="164" r="7" fill="#FCBF49" opacity="0.85"/>
+  </g>
+
+  <!-- Song cổng sắt màu xanh lam + họa tiết trang sách mở -->
+  <g stroke="#2D6E96" stroke-width="1.8" opacity="0.88">
+    <rect x="108" y="196" width="188" height="68" fill="#4793BF" fill-opacity="0.12"/>
+    <line x1="128" y1="196" x2="128" y2="264"/>
+    <line x1="148" y1="196" x2="148" y2="264"/>
+    <line x1="168" y1="196" x2="168" y2="264"/>
+    <line x1="188" y1="196" x2="188" y2="264"/>
+    <line x1="208" y1="196" x2="208" y2="264"/>
+    <line x1="228" y1="196" x2="228" y2="264"/>
+    <line x1="248" y1="196" x2="248" y2="264"/>
+    <line x1="268" y1="196" x2="268" y2="264"/>
+    <path d="M128 230 Q148 216 168 230 Q188 216 208 230" stroke-width="2.2" fill="none"/>
+    <path d="M212 230 Q232 216 252 230 Q272 216 292 230" stroke-width="2.2" fill="none"/>
+  </g>
+
+  <!-- Cột cờ & lá cờ đỏ tung bay sau trụ -->
+  <line x1="358" y1="54" x2="358" y2="142" stroke="#7B0A1A" stroke-width="2"/>
+  <path d="M358 58 C370 55 378 62 390 59 L390 77 C378 80 370 73 358 76 Z" fill="#D62828"/>
+  <circle cx="374" cy="67" r="3" fill="#FCBF49"/>
+
+  <!-- Trụ gạch trung tâm đỏ cam đặc trưng -->
+  <rect x="300" y="42" width="48" height="222" fill="url(#lg-pillar)"/>
+  <rect x="300" y="42" width="10" height="222" fill="#E8865A" opacity="0.35"/>
+  <!-- Phù hiệu trường trên trụ -->
+  <rect x="312" y="160" width="24" height="30" rx="3" fill="#FAF4EE"/>
+  <circle cx="324" cy="175" r="8" fill="#4793BF"/>
+  <path d="M319 175 L324 169 L329 175 L324 181 Z" fill="#FCBF49"/>
+
+  <!-- Vòng cung lớn bên trái (xanh lam sáng, bất đối xứng) -->
+  <path d="M62 264 C76 140 166 80 332 82 L332 98 C178 96 98 150 86 264 Z" fill="url(#lg-arch)"/>
+  <!-- Vòng cung nhỏ bên phải (đan ngang trụ) -->
+  <path d="M292 124 C402 122 468 174 476 264 L458 264 C450 184 392 138 292 140 Z" fill="url(#lg-arch)"/>
+
+  <!-- Tường gạch tên trường bên phải -->
+  <rect x="490" y="186" width="150" height="78" fill="url(#lg-wall)"/>
+  <rect x="490" y="186" width="150" height="6" fill="#E8865A" opacity="0.5"/>
+  <line x1="506" y1="212" x2="622" y2="212" stroke="#FFE6A3" stroke-width="2" opacity="0.7"/>
+  <line x1="506" y1="228" x2="608" y2="228" stroke="#FAF4EE" stroke-width="3.5" opacity="0.88"/>
+  <line x1="506" y1="244" x2="584" y2="244" stroke="#FFE6A3" stroke-width="1.8" opacity="0.6"/>
+
+  <!-- Nền đường sân trường -->
+  <rect x="24" y="264" width="632" height="6" rx="3" fill="#7B0A1A" opacity="0.32"/>
+</svg>

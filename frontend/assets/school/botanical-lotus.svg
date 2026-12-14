@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 320" fill="none" role="img" aria-label="Hồ sen và cành lá 1000 ngày xanh sân trường Lê Quý Đôn">
+  <defs>
+    <linearGradient id="bl-pad1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#52B788"/>
+      <stop offset="55%" stop-color="#2D6A4F"/>
+      <stop offset="100%" stop-color="#1B4332"/>
+    </linearGradient>
+    <linearGradient id="bl-pad2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#74C69D"/>
+      <stop offset="100%" stop-color="#2D6A4F"/>
+    </linearGradient>
+    <linearGradient id="bl-lotus" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5F6"/>
+      <stop offset="52%" stop-color="#F6A5B0"/>
+      <stop offset="100%" stop-color="#D63B4C"/>
+    </linearGradient>
+    <linearGradient id="bl-lotus2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF4EE"/>
+      <stop offset="60%" stop-color="#F28482"/>
+      <stop offset="100%" stop-color="#B51722"/>
+    </linearGradient>
+    <radialGradient id="bl-water" cx="50%" cy="62%" r="48%">
+      <stop offset="0%" stop-color="#8ECAE6" stop-opacity="0.28"/>
+      <stop offset="70%" stop-color="#52B788" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#52B788" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Mặt nước hồ sen nhẹ -->
+  <ellipse cx="236" cy="222" rx="206" ry="74" fill="url(#bl-water)"/>
+
+  <!-- Gợn sóng vàng nắng trên mặt hồ -->
+  <g stroke="#F4A226" stroke-width="1.5" stroke-linecap="round" opacity="0.45">
+    <path d="M56 266 Q124 276 192 266"/>
+    <path d="M238 282 Q314 292 396 278"/>
+    <path d="M128 294 Q190 302 256 294"/>
+  </g>
+
+  <!-- Cành lá xanh vươn cao bên trái (1000 ngày xanh) -->
+  <g>
+    <path d="M78 242 C68 178 86 112 132 52" stroke="#1B4332" stroke-width="2.8" stroke-linecap="round"/>
+    <path d="M84 190 C54 166 36 146 22 120" stroke="#2D6A4F" stroke-width="2" stroke-linecap="round"/>
+    <ellipse cx="114" cy="84" rx="22" ry="8" transform="rotate(-48 114 84)" fill="url(#bl-pad2)"/>
+    <ellipse cx="94" cy="116" rx="24" ry="8.5" transform="rotate(-38 94 116)" fill="url(#bl-pad1)"/>
+    <ellipse cx="122" cy="126" rx="20" ry="7.5" transform="rotate(24 122 126)" fill="url(#bl-pad2)"/>
+    <ellipse cx="82" cy="154" rx="22" ry="8" transform="rotate(-32 82 154)" fill="url(#bl-pad1)"/>
+    <ellipse cx="108" cy="166" rx="18" ry="7" transform="rotate(28 108 166)" fill="#52B788"/>
+    <ellipse cx="52" cy="156" rx="18" ry="6.5" transform="rotate(-55 52 156)" fill="url(#bl-pad2)"/>
+    <ellipse cx="42" cy="130" rx="15" ry="5.5" transform="rotate(-42 42 130)" fill="#74C69D"/>
+  </g>
+
+  <!-- Lá sen lớn 1 (giữa trái) -->
+  <g>
+    <path d="M116 218 C134 176 238 170 264 206 C282 232 234 260 178 256 C136 254 108 236 116 218 Z" fill="url(#bl-pad1)"/>
+    <!-- Khuyết lá sen chữ V -->
+    <polygon points="186,216 146,186 168,180" fill="#FAF4EE" opacity="0.35"/>
+    <!-- Gân lá sen tỏa từ tâm -->
+    <g stroke="#95D5B2" stroke-width="1.1" opacity="0.55">
+      <line x1="186" y1="216" x2="250" y2="206"/>
+      <line x1="186" y1="216" x2="244" y2="234"/>
+      <line x1="186" y1="216" x2="196" y2="252"/>
+      <line x1="186" y1="216" x2="142" y2="238"/>
+      <line x1="186" y1="216" x2="124" y2="216"/>
+    </g>
+  </g>
+
+  <!-- Lá sen 2 (bên phải) -->
+  <g>
+    <path d="M278 232 C298 198 386 196 410 226 C424 246 382 268 334 266 C296 264 270 248 278 232 Z" fill="url(#bl-pad2)"/>
+    <g stroke="#D8F3DC" stroke-width="1" opacity="0.5">
+      <line x1="342" y1="232" x2="398" y2="224"/>
+      <line x1="342" y1="232" x2="384" y2="254"/>
+      <line x1="342" y1="232" x2="314" y2="254"/>
+    </g>
+  </g>
+
+  <!-- Bông hoa sen nở rực (nhiều lớp cánh hồng đỏ & nhụy vàng) -->
+  <g transform="translate(274 196)">
+    <!-- Lớp cánh ngoài -->
+    <path d="M0 12 C-26 6 -48 -10 -44 -28 C-26 -24 -8 -8 0 12 Z" fill="url(#bl-lotus2)"/>
+    <path d="M0 12 C26 6 48 -10 44 -28 C26 -24 8 -8 0 12 Z" fill="url(#bl-lotus2)"/>
+    <!-- Lớp cánh giữa -->
+    <path d="M0 10 C-22 -4 -30 -32 -18 -46 C-4 -36 4 -14 0 10 Z" fill="url(#bl-lotus)"/>
+    <path d="M0 10 C22 -4 30 -32 18 -46 C4 -36 -4 -14 0 10 Z" fill="url(#bl-lotus)"/>
+    <!-- Cánh chính giữa -->
+    <path d="M0 10 C-14 -12 -14 -44 0 -58 C14 -44 14 -12 0 10 Z" fill="url(#bl-lotus)"/>
+    <!-- Nhụy sen vàng rực -->
+    <ellipse cx="0" cy="-6" rx="11" ry="6" fill="#FCBF49"/>
+    <circle cx="-4" cy="-7" r="1.5" fill="#B51722"/>
+    <circle cx="0" cy="-9" r="1.5" fill="#B51722"/>
+    <circle cx="4" cy="-7" r="1.5" fill="#B51722"/>
+  </g>
+
+  <!-- Búp sen nhỏ bên phải -->
+  <g transform="translate(362 198) rotate(12)">
+    <path d="M0 14 C-12 -2 -10 -24 0 -36 C10 -24 12 -2 0 14 Z" fill="url(#bl-lotus)"/>
+    <path d="M0 14 C-10 4 -14 -10 -8 -22 C-2 -14 2 -2 0 14 Z" fill="url(#bl-lotus2)" opacity="0.75"/>
+    <path d="M0 14 C10 4 14 -10 8 -22 C2 -14 -2 -2 0 14 Z" fill="url(#bl-lotus2)" opacity="0.75"/>
+  </g>
+
+  <!-- Vài cánh phượng đỏ rơi trên mặt hồ -->
+  <path d="M188 272 C178 268 174 258 184 254 C194 252 200 264 192 272 Z" fill="#D62828" opacity="0.88"/>
+  <path d="M312 146 C304 140 302 128 314 126 C324 124 330 138 320 146 Z" fill="#F25C3B" opacity="0.85"/>
+</svg>

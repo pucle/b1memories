@@ -395,7 +395,7 @@ function chrome(set){
     return li;
   }));
 
-  const extraLinks=[['/secret/','Phòng kín'],['/contribute/','Đóng góp kỷ niệm']].map(([u,t])=>{
+  const extraLinks=[['/upload/','Gửi ảnh tự do'],['/secret/','Phòng kín'],['/contribute/','Đóng góp kỷ niệm']].map(([u,t])=>{
     const a=h('a',{href:u},t);if(u===curPath)a.setAttribute('aria-current','page');
     a.addEventListener('pointerenter',resetPrev);return a;
   });
@@ -481,7 +481,7 @@ function chrome(set){
       h('div',{className:'b1-foot-groups'},
         col('Khám phá',[['/','Trang chủ'],['/film-roll/','Cuộn phim'],['/chapters/','Các chương'],['/yearbook/','Kỷ yếu']].map(([u,t])=>h('li',{},h('a',{href:u},t)))),
         col('Kỷ niệm',[['/the-cast/','Thành viên'],['/stories/','Chuyện lớp'],['/letters/','Hộp thư'],['/playlists/','Nhạc của lớp'],['/guestbook/','Lưu bút']].map(([u,t])=>h('li',{},h('a',{href:u},t)))),
-        col('Khác',[['/about/','Về B1K40'],['/secret/','Phòng kín'],['/contribute/','Đóng góp kỷ niệm']].map(([u,t])=>h('li',{},h('a',{href:u},t))).concat(fb))
+        col('Khác',[['/about/','Về B1K40'],['/upload/','Gửi ảnh tự do'],['/secret/','Phòng kín'],['/contribute/','Đóng góp kỷ niệm']].map(([u,t])=>h('li',{},h('a',{href:u},t))).concat(fb))
       ),
       h('p',{className:'b1-foot-sign'},'B1K40 · B1asting Elements · THPT Chuyên Lê Quý Đôn')
     );
