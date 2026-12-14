@@ -1,0 +1,260 @@
+/* V5 · Hướng A — Photocopy một màu đỏ.
+   Không vẽ đồ vật. CSS chỉ làm bố cục, chữ, đường kẻ, hạt và hiệu ứng in. */
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--toner-paper);
+  color: var(--toner);
+  font-family: var(--font-body);
+  font-size: var(--fs-16);
+  line-height: 1.6;
+}
+/* hạt toner */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: var(--grain);
+  opacity: .08;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  z-index: var(--z-grain);
+}
+/* vệt sọc dọc của máy photocopy + mép giấy sẫm */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: var(--z-grain);
+  mix-blend-mode: multiply;
+  background:
+    repeating-linear-gradient(90deg,
+      transparent 0 173px,
+      color-mix(in srgb, var(--toner) 6%, transparent) 173px 174px,
+      transparent 174px 419px,
+      color-mix(in srgb, var(--toner) 4%, transparent) 419px 421px,
+      transparent 421px 640px),
+    linear-gradient(90deg,
+      color-mix(in srgb, var(--toner) 10%, transparent),
+      transparent 2.5%, transparent 97%,
+      color-mix(in srgb, var(--toner) 14%, transparent));
+}
+.defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+a { color: inherit; text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--grease); outline-offset: 2px; }
+
+/* ---------- bản photocopy ---------- */
+.xerox { position: relative; margin: 0; overflow: hidden; background: var(--toner-paper); isolation: isolate; }
+.xerox img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.xerox-base { filter: url(#toner); }
+.xerox-ghost {
+  position: absolute;
+  inset: 0;
+  filter: url(#toner-ghost);
+  mix-blend-mode: multiply;
+  opacity: .42;
+  transform: translate(var(--misreg), calc(var(--misreg) * -.7));
+  transition: transform var(--dur-160) var(--ease-out);
+}
+.xerox:hover .xerox-ghost { transform: translate(calc(var(--misreg) * 2), calc(var(--misreg) * -1.4)); }
+.xerox-dots {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, var(--toner) .7px, transparent 1.25px) 0 0 / 4px 4px;
+  mix-blend-mode: multiply;
+  opacity: .16;
+  pointer-events: none;
+}
+.xerox figcaption {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  letter-spacing: .08em;
+  color: var(--toner-paper);
+}
+
+/* ---------- màn đầu ---------- */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21vw;
+  height: 100vh;
+  height: 100svh;
+  min-height: 560px;
+  overflow: clip;
+}
+.hero-print {
+  grid-column: 1;
+  grid-row: 1;
+  height: 104%;
+  margin: -1.5% 0 0 -1.6vw;
+  transform: rotate(-.45deg);
+  transform-origin: 0 0;
+}
+.hero-print img { object-position: 50% 74%; }
+.hero-no { left: 3vw; bottom: 6vh; }
+
+.hero-logo {
+  position: absolute;
+  top: -14vh;
+  right: -10vh;
+  width: 40vh;
+  height: 40vh;
+  max-width: none;
+  z-index: 2;
+}
+.hero-vert {
+  position: absolute;
+  right: 21vw;
+  top: 0;
+  margin: 0;
+  padding: 26px 0 0;
+  transform: translateX(calc(100% + 10px));
+  writing-mode: vertical-rl;
+  font-family: var(--font-mono);
+  font-size: var(--fs-11);
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  z-index: 2;
+}
+.hero-aside {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 14px 22px 26px;
+}
+.hero-title {
+  margin: 0 0 14px -10.5vw;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(4.2rem, 11vw, 10.5rem);
+  line-height: .8;
+  letter-spacing: -.01em;
+  color: var(--toner-paper);
+  -webkit-text-stroke: 2px var(--toner);
+  paint-order: stroke fill;
+}
+.hero-sub {
+  margin: 0 0 18px;
+  font-size: var(--fs-13);
+  line-height: 1.45;
+}
+.hero-links { margin: 0; display: flex; gap: 18px; font-size: var(--fs-14); }
+.hero-links a { display: inline-block; padding: 12px 0; }
+.hero-links a:hover { text-decoration-thickness: 2px; }
+
+/* ---------- xấp ảnh chồng ---------- */
+.pile {
+  position: relative;
+  height: clamp(620px, 112vh, 1180px);
+  margin-top: 16vh;
+  overflow: clip;
+}
+.pile .xerox { position: absolute; }
+.p1 { left: 5vw; top: 6vh; width: 63vw; aspect-ratio: 4 / 3; transform: rotate(-1.1deg); }
+.p3 { left: 55vw; top: 0; width: 19vw; aspect-ratio: 1; transform: rotate(-3deg); z-index: 2;
+      box-shadow: 0 1px 2px color-mix(in srgb, var(--toner) 35%, transparent); }
+.p2 { right: -5vw; top: 44%; width: 39vw; aspect-ratio: 4 / 3; transform: rotate(1.7deg); z-index: 3;
+      box-shadow: 0 12px 22px -16px color-mix(in srgb, var(--ink) 60%, transparent); }
+.pile-no, .pile-todo { position: absolute; margin: 0; font-family: var(--font-mono); font-size: var(--fs-11); letter-spacing: .08em; }
+.pile-no { left: 5vw; bottom: 9%; }
+.pile-todo { right: 7vw; bottom: 3%; }
+
+/* ---------- một dòng chữ lớn ---------- */
+.say { position: relative; padding: 10vh 0 18vh; overflow: clip; }
+.say-line {
+  margin: 0;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: var(--fs-mega);
+  line-height: .86;
+  letter-spacing: -.005em;
+}
+.l1 { margin-left: -1.2vw; }
+.l2 { margin-left: 13vw; }
+.l3 { margin-left: 4vw; color: transparent; -webkit-text-stroke: 2px var(--toner); }
+.say-photo {
+  position: absolute;
+  right: 3vw;
+  top: 3vh;
+  width: 18vw;
+  aspect-ratio: 4 / 3;
+  transform: rotate(2.4deg);
+  mix-blend-mode: multiply;
+}
+.say-small { position: absolute; right: 3vw; top: calc(3vh + 13.5vw + 14px); margin: 0; font-family: var(--font-mono); font-size: var(--fs-11); }
+
+/* ---------- dải ảnh tràn mép ---------- */
+.strip { display: flex; align-items: flex-start; overflow: clip; padding-bottom: 12vh; }
+.strip .xerox { flex: none; }
+.s1 { width: 40vw; aspect-ratio: 1024 / 625; margin: 8vh 0 0 -3vw; }
+.s2 { width: 33vw; aspect-ratio: 1024 / 667; margin-left: 1.2vw; }
+.s3 { width: 31vw; aspect-ratio: 1; margin: 15vh -4vw 0 -2vw; z-index: 2; }
+.s1 figcaption { right: 10px; top: 8px; }
+.s2 figcaption { left: 10px; bottom: 8px; }
+.s3 figcaption { left: 12px; top: 10px; }
+
+/* ---------- chân trang / mục lục tạm ---------- */
+.foot {
+  padding: 8vh 6vw 6vh 9vw;
+  border-top: 1px solid var(--toner);
+  font-size: var(--fs-14);
+}
+.foot-note { margin: 0 0 14px; font-family: var(--font-mono); font-size: var(--fs-11); letter-spacing: .08em; }
+.foot-list { list-style: none; margin: 0 0 40px; padding: 0; display: flex; flex-wrap: wrap; gap: 0 22px; }
+.foot-list a { display: inline-block; padding: 12px 0; }
+.foot-sign { margin: 0; font-family: var(--font-mono); font-size: var(--fs-11); text-transform: uppercase; letter-spacing: .12em; }
+
+/* ---------- mobile: bố cục riêng ---------- */
+@media (max-width: 760px) {
+  .hero { grid-template-columns: 1fr; height: 100svh; }
+  .hero-print { height: 100%; margin: 0 -6vw 0 -4vw; transform: rotate(-.7deg); }
+  .hero-print img { object-position: 30% 76%; }
+  .hero-no { left: auto; right: 9vw; bottom: auto; top: 46%; }
+  .hero-logo { top: -11vw; right: -15vw; width: 46vw; height: 46vw; }
+  .hero-vert { right: auto; left: 8px; top: 0; transform: rotate(180deg); padding: 0 0 24px; color: var(--toner-paper); bottom: auto; }
+  .hero-aside {
+    grid-column: 1;
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    padding: 0 16px 14px 18px;
+    background: linear-gradient(transparent, var(--toner-paper) 34%);
+  }
+  .hero-title { margin: 0 0 8px -2px; font-size: 31vw; }
+  .hero-sub { font-size: var(--fs-13); margin-bottom: 4px; }
+
+  .pile { height: auto; margin-top: 10vh; padding-bottom: 8vh; }
+  .pile .xerox { position: relative; }
+  .p1 { left: -4vw; top: 0; width: 96vw; }
+  .p3 { position: absolute; left: auto; right: 5vw; top: -9vw; width: 34vw; }
+  .p2 { right: auto; top: 0; width: 72vw; margin: -14vw 0 0 32vw; }
+  .pile-no { position: static; padding: 14px 0 0 6vw; }
+  .pile-todo { position: static; padding: 4px 0 0 6vw; }
+
+  .say { padding: 12vh 0 14vh; }
+  .say-line { font-size: 17.5vw; }
+  .l2 { margin-left: 9vw; }
+  .say-photo { top: auto; bottom: 2vh; right: 4vw; width: 46vw; }
+  .say-small { top: auto; bottom: 1vh; right: auto; left: 6vw; }
+
+  .strip { flex-wrap: wrap; padding-bottom: 8vh; }
+  .s1 { width: 100vw; margin: 0; }
+  .s2 { width: 64vw; margin: -6vw 0 0 4vw; z-index: 2; }
+  .s3 { width: 44vw; margin: 10vw 0 0 -12vw; }
+
+  .foot { padding: 7vh 18px 5vh 22px; }
+  .foot-list { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}

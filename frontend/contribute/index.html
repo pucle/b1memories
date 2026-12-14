@@ -1,4 +1,81 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Đóng góp · Analog Summer</title></head>
-<body data-page="contribute"><main><header class="phead"><p class="mono">12 / CONTRIBUTE</p><h1>Đóng góp kỷ niệm</h1></header><section class="wrap"><form class="form sform" id="cgate"><div class="seal"></div><input name="code" type="password" placeholder="Mã lớp" autocomplete="off" required><button class="btn" type="submit">MỞ KHÓA</button><p class="msg" role="status"></p></form>
-<div class="lt" id="cforms" hidden><form class="form" id="cphoto"><h2 class="sec">Gửi một tấm ảnh</h2><input name="name" placeholder="Tên của bạn" maxlength="40" required><input name="title" placeholder="Tên ảnh (không bắt buộc)" maxlength="80"><input name="caption" placeholder="Chú thích" maxlength="200"><input name="year" type="number" placeholder="Năm chụp" min="1990" max="2100"><input name="file" type="file" accept="image/jpeg,image/png,image/webp" required><button class="btn" type="submit">GỬI ẢNH</button><p class="msg" role="status"></p></form>
-<form class="form" id="cstory"><h2 class="sec">Kể một câu chuyện</h2><input name="name" placeholder="Tên của bạn" maxlength="40" required><textarea name="text" rows="6" maxlength="400" placeholder="Câu chuyện hoặc câu nói kinh điển của lớp" required></textarea><button class="btn" type="submit">GỬI CÂU CHUYỆN</button><p class="msg" role="status"></p></form></div></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đóng góp kỷ niệm — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-paper" data-page="contribute" data-atmos="noon">
+<main id="main">
+  <!-- KHUNG XƯƠNG 13 (`/contribute/`): cream-contrib > pink-contrib | Mở đầu: cream-contrib-split -->
+  <section class="ctb-shell" data-surface="cream-contrib" data-opening="cream-contrib-split" data-tone="noon" data-wm-tone="paper">
+    <header class="ctb-head">
+      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <h1 class="ed-mega m-mask"><span>Đóng góp</span></h1>
+      <p class="ed-inline-meta">THPT Chuyên Lê Quý Đôn</p>
+    </header>
+
+    <div class="ctb-main">
+      <form class="raw-form ctb-gate" id="cgate">
+        <label>Mã lớp<input name="code" type="password" placeholder="Nhập mã lớp" autocomplete="off" required></label>
+        <div class="gb-form-act">
+          <button class="btn-ink" type="submit">Mở khóa</button>
+          <span class="msg" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+
+      <div class="ctb-forms" id="cforms" hidden>
+        <form class="raw-form ctb-card" id="cphoto">
+          <h2 class="lt-form-h">Gửi ảnh</h2>
+          <label>Tên của bạn<input name="name" placeholder="Tên bạn" maxlength="40" autocomplete="name" required></label>
+          <label>Tên ảnh<input name="title" placeholder="Tên ảnh" maxlength="80"></label>
+          <label>Chú thích<input name="caption" placeholder="Chú thích" maxlength="200"></label>
+          <label>Năm chụp<input name="year" type="number" placeholder="2025" min="1990" max="2100"></label>
+          <div class="ctb-file-wrap">
+            <span class="ctb-file-lbl">Tệp ảnh (JPG, PNG, WebP · tối đa 6 MB)</span>
+            <input id="cp-file" class="sr-only" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
+            <div class="ctb-drop" id="cp-drop" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả tệp ảnh">
+              <strong id="cp-drop-title">Bấm để chọn ảnh hoặc kéo thả vào đây</strong>
+              <span id="cp-drop-sub">Hỗ trợ JPG, PNG, WebP · tối đa 6 MB</span>
+            </div>
+          </div>
+          <div class="ctb-slot-row">
+            <button class="link-pen" id="cp-pick-slot" type="button" disabled>Chọn vị trí &amp; crop (đề xuất)</button>
+            <span class="ed-inline-meta" id="cp-slot-summary"></span>
+          </div>
+          <div class="ctb-prog" id="cp-prog" hidden><b id="cp-prog-bar"></b></div>
+          <div class="gb-form-act">
+            <button class="btn-ink" type="submit">Gửi ảnh</button>
+            <span class="msg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <form class="raw-form ctb-card" id="cstory">
+          <h2 class="lt-form-h">Gửi chuyện lớp</h2>
+          <label>Tên của bạn<input name="name" placeholder="Tên bạn" maxlength="40" autocomplete="name" required></label>
+          <label>Nội dung<textarea name="text" rows="6" maxlength="400" placeholder="Nội dung" required></textarea></label>
+          <div class="gb-form-act">
+            <button class="btn-ink" type="submit">Gửi chuyện</button>
+            <span class="msg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+  <section class="yb-colophon" data-surface="pink-contrib" data-tone="golden" data-wm-tone="paper">
+    <p class="ed-inline-meta">Bài gửi sẽ hiển thị công khai sau khi quản trị viên duyệt.</p>
+  </section>
+</main>
+<script src="/config.js"></script>
+<script src="/js/slot-picker.js"></script>
+<script src="/js/motion.js"></script>
+<script src="/js/atmos.js"></script>
+<script src="/js/b1.js"></script>
+</body>
+</html>

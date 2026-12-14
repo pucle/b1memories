@@ -1,2 +1,71 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Yearbook · Analog Summer</title></head>
-<body data-page="yearbook"><main><header class="phead"><p class="mono">06 / YEARBOOK</p><h1>Kỷ yếu của lớp</h1></header><section class="wrap"><div class="ybwrap"><div class="yb" id="yb"></div></div><div class="deck"><button id="yprev" type="button">PREV</button><span class="mono" id="ylab" aria-live="polite"></span><button id="ynext" type="button">NEXT</button><button id="yreset" type="button">RESET</button></div></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kỷ yếu — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-dark" data-page="yearbook" data-atmos="golden">
+<main id="main">
+  <!-- KHUNG XƯƠNG 9 (`/yearbook/`): wine > cream | Mở đầu: wine-book-spread -->
+  <section class="yb-spread-hero" data-surface="wine" data-opening="wine-book-spread" data-tone="wine" data-wm-tone="dark">
+    <div class="yb-left">
+      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <h1 class="ed-mega m-mask"><span>Kỷ yếu</span></h1>
+      <p class="ed-outline">B1K40</p>
+      <p class="ed-inline-meta" id="yb-count">4 khung ảnh</p>
+      <div class="yb-acts">
+        <a class="btn-cta" href="/film-roll/">Mở cuộn phim</a>
+        <a class="link-pen" href="/chapters/">Xem các chương</a>
+      </div>
+      <div class="yb-pager" aria-label="Điều khiển trang kỷ yếu">
+        <button class="link-pen" id="yb-prev" type="button">Trang trước</button>
+        <span class="ed-inline-meta" id="yb-page-ind">Trang 1 / 1</span>
+        <button class="link-pen" id="yb-next" type="button">Trang sau</button>
+        <button class="link-pen" id="yb-reset" type="button">Đặt lại vị trí</button>
+      </div>
+    </div>
+
+    <div class="yb-spread-grid" id="yb-grid" data-slot="yearbook.spread" data-slot-mode="stack" aria-label="Trang ảnh Kỷ yếu">
+      <figure class="photo-box m-rise" draggable="true">
+        <button class="photo-btn" type="button" data-photo-no="04" data-cursor="XEM" aria-label="Xem khung 04">
+          <img src="/assets/photos/b1k40-04-640.webp" width="640" height="391" fetchpriority="high" decoding="async" alt="Ảnh tập thể B1K40">
+        </button>
+        <span class="frame-tag">04</span>
+      </figure>
+      <figure class="photo-box m-rise" draggable="true">
+        <button class="photo-btn" type="button" data-photo-no="05" data-cursor="XEM" aria-label="Xem khung 05">
+          <img src="/assets/photos/b1k40-05-640.webp" width="640" height="417" decoding="async" alt="Ảnh tập thể B1K40">
+        </button>
+        <span class="frame-tag">05</span>
+      </figure>
+      <figure class="photo-box m-rise" draggable="true">
+        <button class="photo-btn" type="button" data-photo-no="13" data-cursor="XEM" aria-label="Xem khung 13">
+          <img src="/assets/photos/b1k40-13-640.webp" width="480" height="640" loading="lazy" decoding="async" alt="Ảnh giờ học lớp B1K40">
+        </button>
+        <span class="frame-tag">13</span>
+      </figure>
+      <figure class="photo-box m-rise" draggable="true">
+        <button class="photo-btn" type="button" data-photo-no="14" data-cursor="XEM" aria-label="Xem khung 14">
+          <img src="/assets/photos/b1k40-14-640.webp" width="317" height="640" loading="lazy" decoding="async" alt="Ảnh thành viên B1K40 cầm huy chương">
+        </button>
+        <span class="frame-tag">14</span>
+      </figure>
+    </div>
+  </section>
+
+  <section class="yb-colophon" data-surface="cream" data-tone="noon" data-wm-tone="paper">
+    <p class="ed-inline-meta">THPT Chuyên Lê Quý Đôn · B1K40</p>
+  </section>
+</main>
+<script src="/js/motion.js"></script>
+<script src="/js/atmos.js"></script>
+<script src="/js/b1.js"></script>
+</body>
+</html>

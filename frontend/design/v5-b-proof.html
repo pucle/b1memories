@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B1K40 — Hướng B · Bản in thử (prototype V5)</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/design/v5-b.css">
+</head>
+<body>
+  <!-- Nét bút chì mỡ: path thô + feTurbulence/feDisplacementMap + hạt sáp -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="grease" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency=".03" numOctaves="2" seed="7" result="warp"/>
+      <feDisplacementMap in="SourceGraphic" in2="warp" scale="8" xChannelSelector="R" yChannelSelector="G" result="moved"/>
+      <feTurbulence type="fractalNoise" baseFrequency="1.2" numOctaves="1" seed="3" result="wax"/>
+      <feColorMatrix in="wax" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.7 1.3" result="waxA"/>
+      <feComposite in="moved" in2="waxA" operator="in"/>
+    </filter>
+  </svg>
+
+  <main>
+    <!-- MÀN ĐẦU — nhân vật chính: khung 07 được phóng to từ bản in thử -->
+    <section class="proof" aria-label="B1K40">
+      <figure class="enlarge">
+        <img src="/assets/photos/b1k40-07-1024.webp" width="1024" height="931"
+             alt="Cả nhóm mặc áo đỏ ngồi dưới chân cầu thang" fetchpriority="high" decoding="async">
+        <figcaption>07 →</figcaption>
+      </figure>
+
+      <div class="proof-side">
+        <p class="slug">
+          <img class="slug-logo" src="/assets/b1k40-logo-128.webp" width="128" height="128" alt="Logo B1K40">
+          <span>B1K40 — B1asting Elements<br>THPT Chuyên Lê Quý Đôn</span>
+        </p>
+
+        <ol class="sheet" aria-label="Bản in thử, 8 khung">
+          <li><img src="/assets/photos/b1k40-01-640.webp" width="640" height="480" alt="Cả lớp chụp chung trong phòng học"><span>01</span></li>
+          <li><img src="/assets/photos/b1k40-02-640.webp" width="640" height="480" alt="Hai bạn nam đọc một mẩu giấy viết tay"><span>02</span></li>
+          <li><img src="/assets/photos/b1k40-03-640.webp" width="640" height="480" alt="Các bạn nữ áo dài xanh cầm thiệp"><span>03</span></li>
+          <li><img src="/assets/photos/b1k40-04-640.webp" width="640" height="391" alt="Các bạn nam cầm túi giấy và thiệp đỏ"><span>04</span></li>
+          <li><img src="/assets/photos/b1k40-05-640.webp" width="640" height="417" alt="Nhóm bạn áo trắng khăn đỏ cầm quạt"><span>05</span></li>
+          <li><img src="/assets/photos/b1k40-06-640.webp" width="640" height="640" alt="Bạn nữ cầm hộp quà dán nhãn B1asting Elements"><span>06</span></li>
+          <li class="picked">
+            <img src="/assets/photos/b1k40-07-640.webp" width="640" height="582" alt="Cả nhóm áo đỏ dưới chân cầu thang">
+            <span>07</span>
+            <svg class="grease grease-ring" viewBox="0 0 200 160" preserveAspectRatio="none" aria-hidden="true">
+              <path filter="url(#grease)" d="M30 64 C 24 22, 104 6, 160 20 C 200 32, 198 116, 146 140 C 92 162, 14 140, 10 92 C 8 62, 40 36, 84 30"/>
+            </svg>
+          </li>
+          <li><img src="/assets/photos/b1k40-08-640.webp" width="640" height="640" alt="Các bạn nam treo lá cờ đỏ lên bảng"><span>08</span></li>
+        </ol>
+
+        <p class="note">in to tấm này</p>
+
+        <h1 class="proof-title">B1K40</h1>
+      </div>
+    </section>
+
+    <!-- BẢN IN THỬ ĐẦY ĐỦ — ảnh xếp kín, tỉ lệ thật -->
+    <section class="full" aria-label="Ảnh lớp">
+      <p class="full-slug">bản in thử · 08 khung · màu gốc</p>
+      <ol class="rows">
+        <li class="r-133 is-ring">
+          <img src="/assets/photos/b1k40-01-1024.webp" srcset="/assets/photos/b1k40-01-640.webp 640w, /assets/photos/b1k40-01-1024.webp 1024w" sizes="(max-width: 760px) 100vw, 40vw" width="1024" height="768" loading="lazy" decoding="async" alt="Cả lớp chụp chung trong phòng học, mỗi người cầm một túi quà nhỏ">
+          <span>01</span>
+          <svg class="grease grease-ring" viewBox="0 0 200 160" preserveAspectRatio="none" aria-hidden="true">
+            <path filter="url(#grease)" d="M22 84 C 14 34, 92 10, 152 22 C 196 32, 196 120, 140 142 C 82 160, 20 138, 16 96"/>
+          </svg>
+          <em class="ring-note">in thêm</em>
+        </li>
+        <li class="r-133"><img src="/assets/photos/b1k40-02-640.webp" width="640" height="480" loading="lazy" decoding="async" alt="Hai bạn nam cúi đầu đọc một mẩu giấy viết tay"><span>02</span></li>
+        <li class="r-100"><img src="/assets/photos/b1k40-06-640.webp" width="640" height="640" loading="lazy" decoding="async" alt="Một bạn nữ áo dài xanh giơ tay chữ V, cầm hộp quà dán nhãn B1asting Elements"><span>06</span></li>
+        <li class="r-164"><img src="/assets/photos/b1k40-04-1024.webp" srcset="/assets/photos/b1k40-04-640.webp 640w, /assets/photos/b1k40-04-1024.webp 1024w" sizes="(max-width: 760px) 100vw, 45vw" width="1024" height="625" loading="lazy" decoding="async" alt="Các bạn nam áo sơ mi trắng cầm túi giấy và thiệp đỏ"><span>04</span></li>
+        <li class="r-100"><img src="/assets/photos/b1k40-08-640.webp" width="640" height="640" loading="lazy" decoding="async" alt="Các bạn nam treo lá cờ đỏ lên bảng"><span>08</span></li>
+        <li class="r-154"><img src="/assets/photos/b1k40-05-1024.webp" srcset="/assets/photos/b1k40-05-640.webp 640w, /assets/photos/b1k40-05-1024.webp 1024w" sizes="(max-width: 760px) 100vw, 42vw" width="1024" height="667" loading="lazy" decoding="async" alt="Nhóm bạn mặc áo trắng khăn đỏ, cầm quạt giấy và trống con"><span>05</span></li>
+        <li class="r-133"><img src="/assets/photos/b1k40-03-1024.webp" srcset="/assets/photos/b1k40-03-640.webp 640w, /assets/photos/b1k40-03-1024.webp 1024w" sizes="(max-width: 760px) 100vw, 38vw" width="1024" height="768" loading="lazy" decoding="async" alt="Các bạn nữ mặc áo dài xanh cầm thiệp, đứng quanh một bó hoa lớn"><span>03</span></li>
+      </ol>
+    </section>
+
+    <!-- MỘT DÒNG CHỮ -->
+    <section class="say" aria-label="Khẩu hiệu">
+      <p class="say-text">Khu vườn nhỏ nơi thanh xuân vẫn đang nở hoa.</p>
+      <p class="say-todo">[cần nội dung thật]</p>
+    </section>
+  </main>
+
+  <!-- Mục lục tạm: CHƯA thiết kế điều hướng, chờ chọn hướng -->
+  <footer class="foot" id="muc-luc">
+    <p class="foot-note">mục lục tạm — điều hướng chưa thiết kế</p>
+    <ul class="foot-list">
+      <li><a href="/film-roll/">Cuộn phim</a></li>
+      <li><a href="/chapters/">Các chương</a></li>
+      <li><a href="/the-cast/">Thành viên</a></li>
+      <li><a href="/stories/">Chuyện lớp</a></li>
+      <li><a href="/yearbook/">Kỷ yếu</a></li>
+      <li><a href="/letters/">Hộp thư</a></li>
+      <li><a href="/playlists/">Nhạc của lớp</a></li>
+      <li><a href="/guestbook/">Lưu bút</a></li>
+      <li><a href="/about/">Về B1K40</a></li>
+    </ul>
+    <p class="foot-sign">B1K40 · B1asting Elements · THPT Chuyên Lê Quý Đôn</p>
+  </footer>
+</body>
+</html>

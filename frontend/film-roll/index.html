@@ -1,2 +1,60 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Film Roll · Analog Summer</title></head>
-<body class="dark" data-page="roll"><main><header class="phead"><p class="mono">02 / FILM ROLL · THE ARCHIVE</p><h1>Phòng lưu trữ phim</h1><p><button class="enter alt" id="proj" type="button">CHIẾU PHIM</button></p><div class="chips" id="chips"></div><p class="mono" id="count"></p></header><div id="rolls"></div></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuộn phim — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-dark" data-page="roll" data-atmos="darkroom">
+<main id="main" data-tone="darkroom" data-wm-tone="dark">
+  <!-- KHUNG XƯƠNG 2 (`/film-roll/`): darkroom | Mở đầu: ticker-35mm-contact-sheet -->
+  <section class="roll-top" data-surface="darkroom" data-opening="ticker-35mm-contact-sheet">
+    <div class="film-ticker m-idle" aria-hidden="true">
+      <div class="film-ticker-track" id="film-ticker-track">
+        <span class="film-thumb"><img src="/assets/photos/b1k40-07-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-01-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-11-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-13-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-05-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-03-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-07-640.webp" width="118" height="74" alt=""></span>
+        <span class="film-thumb"><img src="/assets/photos/b1k40-01-640.webp" width="118" height="74" alt=""></span>
+      </div>
+    </div>
+
+    <div class="roll-bar">
+      <div class="roll-bar-left">
+        <div id="chips" class="tabs-pen"></div>
+        <span class="roll-count" id="count" hidden></span>
+        <span class="m-tc-live" aria-label="Đồng hồ cuộn phim">00:00:00</span>
+      </div>
+      <button class="btn-cta" id="proj" type="button">Chiếu phim</button>
+    </div>
+  </section>
+
+  <div class="liq-wave liq-roll-mid m-idle" data-scroll-track="1" aria-hidden="true">
+    <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,44 C150,12 280,70 430,32 C580,-2 710,68 860,34 C1000,6 1110,58 1200,28 L1200,80 L0,80 Z"></path></svg>
+  </div>
+
+  <section class="roll-banner" aria-label="Bản in thử B1K40">
+    <h1 class="roll-big-title m-mask"><span>Cuộn phim</span></h1>
+  </section>
+
+  <div id="rolls"></div>
+
+  <div class="liq-wave liq-roll-bot m-idle" data-scroll-track="1" aria-hidden="true">
+    <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,30 C160,72 320,10 490,46 C660,78 810,12 970,44 C1080,66 1150,22 1200,38 L1200,80 L0,80 Z"></path></svg>
+  </div>
+</main>
+<script src="/config.js"></script>
+<script src="/js/motion.js"></script>
+<script src="/js/b1.js"></script>
+<script src="/js/atmos.js"></script>
+</body>
+</html>

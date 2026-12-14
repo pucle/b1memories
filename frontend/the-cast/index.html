@@ -1,2 +1,74 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>The Cast · Analog Summer</title></head>
-<body data-page="cast"><main><header class="phead"><p class="mono">04 / OUR PEOPLE</p><h1>Những người trong khung hình</h1><input class="find" id="find" type="search" placeholder="Tìm tên bạn bè" aria-label="Tìm thành viên"><div class="chips" id="chips"></div></header><section class="wrap"><div class="pols" id="pols"></div></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thành viên — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-pink" data-page="cast" data-atmos="noon">
+<main id="main">
+  <!-- KHUNG XƯƠNG 5 (`/the-cast/`): pink > darkroom > cream | Mở đầu: pink-typographic-poster -->
+  <section class="cast-top" data-surface="pink" data-opening="pink-typographic-poster" data-tone="golden" data-wm-tone="paper">
+    <p class="about-kicker">B1K40 · B1asting Elements</p>
+    <h1 class="ed-mega m-mask"><span>Thành viên</span></h1>
+    <p class="ed-inline-meta" id="cast-meta">THPT Chuyên Lê Quý Đôn</p>
+  </section>
+
+  <div class="liq-wave liq-top-pink m-idle" data-scroll-track="1" aria-hidden="true">
+    <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,34 C140,76 260,8 410,44 C560,78 690,10 840,46 C980,76 1090,16 1200,42 L1200,80 L0,80 Z"></path></svg>
+  </div>
+
+  <section class="cast-stage" data-surface="darkroom" data-tone="darkroom" data-wm-tone="dark" data-slot="the-cast.stage" data-slot-mode="single" aria-label="Ảnh tập thể B1K40">
+    <figure class="photo-box cast-banner m-kb m-idle">
+      <button class="photo-btn" type="button" data-photo-no="04" data-cursor="XEM" aria-label="Xem ảnh tập thể B1K40 — khung 04">
+        <img src="/assets/photos/b1k40-04-1024.webp" width="1024" height="625" fetchpriority="high" decoding="async" alt="Ảnh tập thể B1K40">
+      </button>
+      <span class="frame-tag">04</span>
+    </figure>
+  </section>
+
+  <div class="liq-wave liq-dark-cream m-idle" data-scroll-track="1" aria-hidden="true">
+    <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,42 C120,6 240,68 380,30 C520,-2 640,70 790,34 C930,4 1060,64 1200,28 L1200,80 L0,80 Z"></path></svg>
+  </div>
+
+  <section class="cast-roll-band" data-surface="cream" data-tone="noon" data-wm-tone="paper">
+    <!-- A4: Khi DB chưa có thành viên, ẩn cả tiêu đề "Sổ điểm danh B1K40", chỉ hiện khi có dữ liệu thật -->
+    <div class="cast-roster-block" id="cast-roster-wrap" hidden>
+      <h2 class="ed-sec-h m-mask"><span>Sổ điểm danh B1K40</span></h2>
+      <ol class="zine-rows" id="cast-list"></ol>
+    </div>
+
+    <div class="cast-duo" data-slot="the-cast.duo" data-slot-mode="duo">
+      <figure class="photo-box cast-photo-a m-rise m-breathe m-idle">
+        <button class="photo-btn" type="button" data-photo-no="07" data-cursor="XEM" aria-label="Xem khung 07">
+          <img src="/assets/photos/b1k40-07-1024.webp" width="1024" height="931" decoding="async" alt="Ảnh tập thể lớp B1K40 trên hành lang">
+        </button>
+        <span class="frame-tag">07</span>
+      </figure>
+      <div>
+        <figure class="photo-box cast-photo-b m-rise m-breathe m-idle">
+          <button class="photo-btn" type="button" data-photo-no="01" data-cursor="XEM" aria-label="Xem khung 01">
+            <img src="/assets/photos/b1k40-01-1024.webp" width="1024" height="768" decoding="async" alt="Ảnh tập thể lớp B1K40 trong phòng học">
+          </button>
+          <span class="frame-tag">01</span>
+        </figure>
+        <div class="strip-cover-row">
+          <a class="btn-cta" href="/film-roll/">Mở cuộn phim</a>
+          <a class="link-pen" id="cast-admin-link" href="/admin/" hidden>Quản lý danh sách</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="/config.js"></script>
+<script src="/js/motion.js"></script>
+<script src="/js/b1.js"></script>
+<script src="/js/atmos.js"></script>
+</body>
+</html>

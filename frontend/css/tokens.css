@@ -1,0 +1,192 @@
+/* ==========================================================================
+   B1K40 — DESIGN TOKENS V4 ("MÙA PHƯỢNG CUỐI CẤP")
+   Nguồn chân lý duy nhất cho màu sắc, chữ tự host, chất liệu, khoảng cách,
+   bóng giấy, chuyển động và thang z-index. Cấm hard-code ngoài tệp này.
+   ========================================================================== */
+@import url('/assets/fonts/fonts.css');
+
+:root {
+  /* ------------------------------------------------------------------------
+     TẦNG 1: PRIMITIVE TOKENS (Lấy mẫu từ b1k40-logo.png & b1k40-cover.jpg)
+     ------------------------------------------------------------------------ */
+  --raw-wine-900: #6B0612;
+  --raw-wine-800: #8F0A1B;   /* Trung bình đỏ rượu logo (#970314) & đáy banner (#8A0F1A) */
+  --raw-wine-700: #970314;   /* Đỏ rượu nền logo gốc */
+  --raw-phuong-600: #BF2E30; /* Thân cột chất lỏng đỏ trên banner (18.1%) */
+  --raw-phuong-500: #D84745; /* Đỏ phượng / coral chất lỏng trào (12.1%) */
+  --raw-phuong-400: #F45552; /* Điểm sáng coral trong bình cầu hóa học */
+  --raw-pink-100: #FBDDE0;   /* Nền hồng phấn banner (#FBDDDF) & mây logo (#FFE2EE) */
+  --raw-pink-200: #F2C2C5;   /* Hồng phấn đậm mép mây */
+  --raw-ice-100: #D4E7EB;    /* Xanh băng thành bình cầu thủy tinh (dùng < 2%) */
+  --raw-ice-200: #B9D5DC;    /* Đường kẻ ô li vở học sinh rất nhạt */
+
+  --raw-ink-900: #2A0A0E;    /* Mực nâu đỏ đậm (16.55:1 trên giấy) */
+  --raw-ink-700: #5C3338;    /* Mực nâu đỏ dịu (9.57:1 trên giấy) */
+  --raw-ink-500: #7D5256;    /* Nét kẻ / chú thích mờ */
+
+  --raw-paper-rose: #FAF2EE; /* Giấy kem hồng trang album */
+  --raw-paper-ivory: #F5E8E2;/* Giấy kem ngà nắng chiều */
+  --raw-paper-mat: #FFFDF9;  /* Viền giấy ảnh in rửa 10x15 / Polaroid */
+  --raw-paper-pelure: #FBF7F2;/* Giấy pelure mỏng viết thư */
+  --raw-kraft-300: #DFC7B2;  /* Giấy kraft nhãn / tab gáy sổ */
+  --raw-kraft-400: #CCA98D;  /* Bìa hồ sơ kraft đậm */
+
+  --raw-desk-800: #46241C;   /* Mặt bàn gỗ học sinh chiều cuối cấp */
+  --raw-desk-900: #2F1712;   /* Bóng gỗ mặt bàn */
+  --raw-board-800: #1E322B;  /* Bảng xanh đen lớp học (riêng Chuyện lớp) */
+  --raw-chalk-100: #F4F1EA;  /* Phấn trắng ngà trên bảng */
+  --raw-darkroom-900: #211513;/* Nâu đen ấm cho Cuộn phim 35mm */
+  --raw-darkroom-800: #2E1E1B;/* Bề mặt dải nhựa film 35mm */
+
+  --raw-sun-200: #FFE3B0;    /* Vệt nắng chiều xuyên tán phượng */
+  --raw-pen-blue: #1F3A6B;   /* Mực bút bi xanh học trò (10.13:1) */
+  --raw-pen-red: #B3131F;    /* Mực bút đỏ / dấu mộc cao su */
+  --raw-stamp-orange: #FF8A1F;/* Đèn in ngày cam trên máy phim */
+
+  /* ------------------------------------------------------------------------
+     TẦNG 2: SEMANTIC TOKENS (Bề mặt, Mực, Điểm nhấn, Chất liệu)
+     ------------------------------------------------------------------------ */
+  --ink: var(--raw-ink-900);
+  --ink-soft: var(--raw-ink-700);
+  --ink-faint: var(--raw-ink-500);
+
+  --paper-1: var(--raw-paper-rose);
+  --paper-2: var(--raw-paper-ivory);
+  --paper-mat: var(--raw-paper-mat);
+  --paper-pelure: var(--raw-paper-pelure);
+  --kraft: var(--raw-kraft-300);
+  --kraft-deep: var(--raw-kraft-400);
+
+  --wine: var(--raw-wine-800);
+  --wine-deep: var(--raw-wine-900);
+  --wine-logo: var(--raw-wine-700);
+  --phuong: var(--raw-phuong-500);
+  --phuong-deep: var(--raw-phuong-600);
+  --phuong-bright: var(--raw-phuong-400);
+  --pink-wash: var(--raw-pink-100);
+  --pink-edge: var(--raw-pink-200);
+  --ice: var(--raw-ice-100);
+  --sun: var(--raw-sun-200);
+  --pen-blue: var(--raw-pen-blue);
+  --pen-red: var(--raw-pen-red);
+  --stamp-orange: var(--raw-stamp-orange);
+
+  --desk-wood: var(--raw-desk-800);
+  --desk-shadow: var(--raw-desk-900);
+  --board-bg: var(--raw-board-800);
+  --chalk: var(--raw-chalk-100);
+  --darkroom: var(--raw-darkroom-900);
+  --film-base: var(--raw-darkroom-800);
+
+  --line-paper: rgba(92, 51, 56, 0.2);
+  --line-strong: rgba(42, 10, 14, 0.36);
+
+  /* Giấy kẻ ô li vở học sinh (repeating-linear-gradient thuần CSS) */
+  --paper-ruled:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 27px,
+      rgba(140, 182, 198, 0.34) 27px 28px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 27px,
+      rgba(140, 182, 198, 0.16) 27px 28px
+    ),
+    var(--paper-1);
+
+  /* Hạt giấy / hạt film SVG nhúng nhẹ (không dùng PNG nặng) */
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .2  0 0 0 0 .08  0 0 0 0 .08  0 0 0 .55 0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");
+
+  /* Silhouette tán lá phượng kép lông chim (SVG tự vẽ tối giản, dùng cho bóng nắng) */
+  --phuong-canopy: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 520 380'><g fill='%232A0A0E'><path d='M510 12C430 48 355 96 278 164' stroke='%232A0A0E' stroke-width='4' fill='none'/><ellipse cx='466' cy='40' rx='22' ry='7' transform='rotate(-22 466 40)'/><ellipse cx='438' cy='58' rx='24' ry='7' transform='rotate(-20 438 58)'/><ellipse cx='410' cy='76' rx='25' ry='7.5' transform='rotate(-18 410 76)'/><ellipse cx='382' cy='96' rx='24' ry='7' transform='rotate(-16 382 96)'/><ellipse cx='354' cy='116' rx='22' ry='6.5' transform='rotate(-15 354 116)'/><ellipse cx='326' cy='136' rx='20' ry='6' transform='rotate(-14 326 136)'/><ellipse cx='482' cy='62' rx='22' ry='7' transform='rotate(38 482 62)'/><ellipse cx='456' cy='82' rx='24' ry='7' transform='rotate(36 456 82)'/><ellipse cx='428' cy='102' rx='24' ry='7.5' transform='rotate(34 428 102)'/><ellipse cx='400' cy='122' rx='22' ry='7' transform='rotate(32 400 122)'/><ellipse cx='372' cy='142' rx='20' ry='6.5' transform='rotate(30 372 142)'/><path d='M520 118C442 132 372 162 308 214' stroke='%232A0A0E' stroke-width='3.2' fill='none'/><ellipse cx='472' cy='134' rx='20' ry='6.5' transform='rotate(-12 472 134)'/><ellipse cx='444' cy='146' rx='21' ry='6.5' transform='rotate(-10 444 146)'/><ellipse cx='416' cy='160' rx='21' ry='6.5' transform='rotate(-8 416 160)'/><ellipse cx='388' cy='176' rx='19' ry='6' transform='rotate(-6 388 176)'/><ellipse cx='480' cy='156' rx='20' ry='6.5' transform='rotate(42 480 156)'/><ellipse cx='452' cy='170' rx='21' ry='6.5' transform='rotate(40 452 170)'/><ellipse cx='424' cy='186' rx='19' ry='6' transform='rotate(38 424 186)'/></g></svg>");
+
+  /* ------------------------------------------------------------------------
+     HỆ THỐNG CHỮ (Tự host 100% woff2 · Hỗ trợ tiếng Việt đầy đủ)
+     ------------------------------------------------------------------------ */
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-body: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  --font-hand: 'Mali', cursive;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  /* Thang cỡ chữ chuẩn: 12 / 14 / 16 / 18 / 22 / 28 / 36 / 48 */
+  --fs-12: 0.75rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-22: 1.375rem;
+  --fs-28: 1.75rem;
+  --fs-36: 2.25rem;
+  --fs-48: 3rem;
+  --fs-title: clamp(2rem, 4.4vw, 3.5rem); /* Không vượt quá 3.6rem */
+  --fs-h2: clamp(1.5rem, 2.8vw, 2.25rem);
+
+  --lh-tight: 1.16;
+  --lh-snug: 1.35;
+  --lh-body: 1.66;
+  --ls-cond: 0.025em;
+  --ls-caps: 0.09em;
+
+  /* ------------------------------------------------------------------------
+     THANG KHOẢNG CÁCH: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64 / 96 / 128
+     ------------------------------------------------------------------------ */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-48: 48px;
+  --sp-64: 64px;
+  --sp-96: 96px;
+  --sp-128: 128px;
+
+  --gutter: clamp(18px, 5vw, 68px);
+  --max-page: 1140px;
+
+  /* ------------------------------------------------------------------------
+     BO GÓC, BÓNG GIẤY THẬT, CHUYỂN ĐỘNG & THANG Z-INDEX CỐ ĐỊNH
+     ------------------------------------------------------------------------ */
+  --r-0: 0px;
+  --r-1: 2px;
+  --r-2: 4px;
+
+  --shadow-print: 0 1px 1px rgba(40, 10, 10, 0.25), 0 10px 18px -10px rgba(40, 10, 10, 0.35);
+  --shadow-lift: 0 2px 3px rgba(40, 10, 10, 0.26), 0 18px 28px -12px rgba(40, 10, 10, 0.42);
+  --shadow-album: 0 4px 8px rgba(24, 6, 6, 0.35), 0 26px 44px -16px rgba(20, 4, 4, 0.58);
+
+  --ease-out: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-160: 160ms;
+  --dur-240: 240ms;
+  --dur-400: 400ms;
+  --dur-600: 600ms;
+
+  /* Thang Z-index cố định toàn dự án */
+  --z-base: 1;
+  --z-object: 10;
+  --z-canopy: 20;
+  --z-tabs: 40;
+  --z-sheet: 60;
+  --z-modal: 80;
+  --z-grain: 90;
+}
+
+/* ==========================================================================
+   V5 — BỔ SUNG (ghi đè V4 khi xung đột): chênh lệch tỉ lệ cực mạnh, mực in
+   photocopy một màu, giấy ảnh bản in thử. Không có token "đồ vật".
+   ========================================================================== */
+:root {
+  --sheet: #F1ECE6;          /* giấy ảnh bản in thử, trắng ấm hơi xám */
+  --sheet-line: #CFC5BC;     /* đường kẻ mảnh trên giấy ảnh */
+  --toner: var(--wine);      /* mực photocopy một màu */
+  --toner-paper: var(--pink-wash);
+  --grease: var(--pen-red);  /* bút chì mỡ đỏ khoanh khung */
+
+  --fs-11: 0.6875rem;
+  --fs-13: 0.8125rem;
+  --fs-mega: clamp(4.5rem, 13vw, 12.5rem);   /* dòng chữ lớn duy nhất */
+  --fs-giant: clamp(6rem, 24vw, 22rem);      /* chữ khổng lồ bị mép cắt */
+  --fs-big: clamp(2.6rem, 6.4vw, 6rem);
+
+  --misreg: 3px;             /* lệch màu in */
+}

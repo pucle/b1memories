@@ -24,11 +24,12 @@ CREATE TABLE IF NOT EXISTS memories(id INTEGER PRIMARY KEY, title TEXT, category
 CREATE TABLE IF NOT EXISTS guestbook(id INTEGER PRIMARY KEY, name TEXT, text TEXT, approved INTEGER DEFAULT 0, created REAL);
 CREATE TABLE IF NOT EXISTS chapters(id INTEGER PRIMARY KEY, slug TEXT UNIQUE, number INTEGER, title TEXT, subtitle TEXT, period TEXT, intro TEXT, quote TEXT);
 CREATE TABLE IF NOT EXISTS tracks(id INTEGER PRIMARY KEY, title TEXT, artist TEXT, chapter_id INTEGER, audio TEXT, cover TEXT, link TEXT, ord INTEGER DEFAULT 0);
-CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, title TEXT, caption TEXT, year INTEGER, text TEXT, file TEXT, thumb TEXT, created REAL, status TEXT DEFAULT 'pending');
+CREATE TABLE IF NOT EXISTS submissions(id INTEGER PRIMARY KEY, kind TEXT, name TEXT, title TEXT, caption TEXT, year INTEGER, text TEXT, file TEXT, thumb TEXT, created REAL, status TEXT DEFAULT 'pending', proposed_placements TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS files(name TEXT PRIMARY KEY, data BYTEA, ctype TEXT, secret INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT);
 CREATE TABLE IF NOT EXISTS stories(id INTEGER PRIMARY KEY, text TEXT, author TEXT, kind TEXT, secret INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS capsules(id INTEGER PRIMARY KEY, name TEXT, text TEXT, open_at TEXT, created REAL);
+CREATE TABLE IF NOT EXISTS photo_placements(id INTEGER PRIMARY KEY, memory_id INTEGER, slot_id TEXT, ord INTEGER DEFAULT 0, focal_x REAL DEFAULT 50, focal_y REAL DEFAULT 50, zoom REAL DEFAULT 1.0);
 """
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")            # chuỗi kết nối Neon; để trống thì dùng SQLite
@@ -68,7 +69,7 @@ def check_pw(p, stored):
 
 MIGRATIONS = (("members", "photo TEXT"), ("members", "intro TEXT"), ("members", "fun TEXT"), ("memories", "caption TEXT"), ("memories", "chapter_id INTEGER"),
               ("memories", "taken TEXT"), ("memories", "place TEXT"), ("memories", "featured INTEGER DEFAULT 0"), ("memories", "ord INTEGER DEFAULT 0"),
-              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"))
+              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"), ("submissions", "proposed_placements TEXT DEFAULT ''"))
 
 def init_schema():
     if PG:
@@ -162,10 +163,31 @@ def del_member(i: int, _=Depends(admin)):
     if m: drop_file(m.get("photo"))
     q("DELETE FROM members WHERE id=?", (i,)); return {"ok": True}
 
+def _slots_cfg():
+    f = FRONT / "assets" / "slots.json"
+    return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {"pages": [], "slots": []}
+
+def _slots_map():
+    return {s["id"]: s for s in _slots_cfg().get("slots", [])}
+
+@app.get("/api/slots")
+def get_slots():
+    return _slots_cfg()
+
 @app.get("/api/memories")
 def memories(request: Request):
     w = "" if is_admin(request) else "WHERE secret=0 OR secret IS NULL "
-    return q(f"SELECT * FROM memories {w}ORDER BY CASE WHEN ord>0 THEN 0 ELSE 1 END, ord, year DESC, id DESC")
+    rows = q(f"SELECT * FROM memories {w}ORDER BY CASE WHEN ord>0 THEN 0 ELSE 1 END, ord, year DESC, id DESC")
+    pls = q("SELECT memory_id, slot_id, ord, focal_x, focal_y, zoom FROM photo_placements ORDER BY ord, id")
+    by_mid = {}
+    for p in pls:
+        by_mid.setdefault(p["memory_id"], []).append({
+            "slot_id": p["slot_id"], "ord": p["ord"],
+            "focal_x": p["focal_x"], "focal_y": p["focal_y"], "zoom": p["zoom"]
+        })
+    for r in rows:
+        r["placements"] = by_mid.get(r["id"], [])
+    return rows
 
 @app.post("/api/memories")
 async def add_memory(title: str = Form(..., min_length=1, max_length=80), category: str = Form("Khác", max_length=30), caption: str = Form("", max_length=200), chapter_id: int = Form(0), taken: str = Form("", pattern=r"^(\d{4}-\d{2}-\d{2})?$"), place: str = Form("", max_length=80), featured: int = Form(0), tags: str = Form("", max_length=300), secret: int = Form(0), video: UploadFile | None = File(None), thumb: UploadFile | None = File(None),
@@ -190,10 +212,52 @@ async def add_memory(title: str = Form(..., min_length=1, max_length=80), catego
     name = save_file(data, ext, sec)
     q("INSERT INTO memories(title,category,year,file,caption,chapter_id,taken,place,featured,secret,video,thumb,tags) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)", (title, category, year, name, caption, chapter_id or None, taken, place, 1 if featured else 0, sec, vid, th, _tags(tags))); return {"ok": True}
 
+class PlacementIn(BaseModel):
+    slot_id: str = Field(min_length=1, max_length=60)
+    ord: int = 0
+    focal_x: float = 50.0
+    focal_y: float = 50.0
+    zoom: float = 1.0
+    mode: str = "append"
+
+class PlacementsBody(BaseModel):
+    placements: list[PlacementIn] = []
+
+@app.put("/api/memories/{i}/placements")
+def set_placements(i: int, b: PlacementsBody, _=Depends(admin)):
+    m = q("SELECT id, secret FROM memories WHERE id=?", (i,), one=True)
+    if not m: raise HTTPException(404, "Không tìm thấy ảnh.")
+    smap = _slots_map()
+    clean = []
+    for it in b.placements:
+        slot = smap.get(it.slot_id)
+        if not slot: raise HTTPException(400, f"slot_id không tồn tại: {it.slot_id}")
+        if m.get("secret") and slot.get("allow_public", True):
+            raise HTTPException(400, "Ảnh bí mật không được đặt lên trang công khai.")
+        fx = max(0.0, min(100.0, float(it.focal_x)))
+        fy = max(0.0, min(100.0, float(it.focal_y)))
+        zm = max(1.0, min(3.0, float(it.zoom)))
+        clean.append((slot, it.mode, max(0, int(it.ord)), fx, fy, zm))
+    q("DELETE FROM photo_placements WHERE memory_id=?", (i,))
+    for slot, mode, ord_v, fx, fy, zm in clean:
+        sid = slot["id"]
+        cap = int(slot.get("capacity") or 1)
+        if mode == "replace" and cap == 1:
+            q("DELETE FROM photo_placements WHERE slot_id=?", (sid,))
+        cur = q("SELECT id FROM photo_placements WHERE slot_id=? ORDER BY ord, id", (sid,))
+        if len(cur) >= cap:
+            if mode == "replace" and cur:
+                q("DELETE FROM photo_placements WHERE id=?", (cur[0]["id"],))
+            else:
+                raise HTTPException(400, f"Ô {sid} đã đủ sức chứa ({cap}).")
+        q("INSERT INTO photo_placements(memory_id,slot_id,ord,focal_x,focal_y,zoom) VALUES(?,?,?,?,?,?)",
+          (i, sid, ord_v, fx, fy, zm))
+    return {"ok": True, "placements": q("SELECT slot_id,ord,focal_x,focal_y,zoom FROM photo_placements WHERE memory_id=? ORDER BY ord,id", (i,))}
+
 @app.delete("/api/memories/{i}")
 def del_memory(i: int, _=Depends(admin)):
     m = q("SELECT file,video,thumb FROM memories WHERE id=?", (i,), one=True)
-    if m: drop_file(m["file"]); drop_file(m.get("video")); drop_file(m.get("thumb")); q("DELETE FROM memories WHERE id=?", (i,))
+    if m: drop_file(m["file"]); drop_file(m.get("video")); drop_file(m.get("thumb")); q("DELETE FROM photo_placements WHERE memory_id=?", (i,)); q("DELETE FROM memories WHERE id=?", (i,))
     return {"ok": True}
 
 @app.get("/api/guestbook")
@@ -227,8 +291,8 @@ def add_capsule(b: Cap, request: Request):
         raise HTTPException(400, "Ngày mở phải ở tương lai, trong vòng 30 năm.")
     q("INSERT INTO capsules(name,text,open_at,created) VALUES(?,?,?,?)", (b.name, b.text, b.open_at, time.time())); return {"ok": True}
 
-KEYS = ("class_name", "tagline", "grad_date", "fb1", "fb2", "about", "accent")
-DEFAULTS = {"class_name": "Lớp của chúng mình", "tagline": "Ảnh, bạn bè, thầy cô và những lời nhắn của lớp, giữ lại ở một nơi.", "grad_date": "", "fb1": "", "fb2": "", "about": "", "accent": ""}
+KEYS = ("class_name", "tagline", "grad_date", "fb1", "fb2", "about", "accent", "chapters_intro", "stories_intro", "secret_note")
+DEFAULTS = {"class_name": "Lớp của chúng mình", "tagline": "Ảnh, bạn bè, thầy cô và những lời nhắn của lớp, giữ lại ở một nơi.", "grad_date": "", "fb1": "", "fb2": "", "about": "", "accent": "", "chapters_intro": "", "stories_intro": "", "secret_note": ""}
 
 @app.get("/api/settings")
 def get_settings():
@@ -384,6 +448,12 @@ def unlock(b: Unlock, request: Request, res: Response):
     q("INSERT INTO sessions VALUES(?,?)", (hashlib.sha256(("m:" + t).encode()).hexdigest(), time.time() + 30 * 86400))
     res.set_cookie("mem", t, **_ck(30)); return {"ok": True, "token": t}
 
+@app.post("/api/lock")
+def lock_room(request: Request, res: Response):
+    t = request.headers.get("x-member-token") or request.cookies.get("mem")
+    if t: q("DELETE FROM sessions WHERE token=?", (hashlib.sha256(("m:" + t).encode()).hexdigest(),))
+    res.delete_cookie("mem"); return {"ok": True}
+
 @app.post("/api/member-code")
 def set_code(b: Unlock, _=Depends(admin)):
     c = b.code.strip()
@@ -393,7 +463,14 @@ def set_code(b: Unlock, _=Depends(admin)):
 @app.get("/api/secret")
 def secret_room(request: Request):
     if not is_member(request): raise HTTPException(401, "Cần nhập mã lớp.")
-    return {"memories": q("SELECT * FROM memories WHERE secret=1 ORDER BY id DESC"), "stories": q("SELECT * FROM stories WHERE secret=1 ORDER BY id DESC")}
+    mems = q("SELECT * FROM memories WHERE secret=1 ORDER BY id DESC")
+    pls = q("SELECT memory_id, slot_id, ord, focal_x, focal_y, zoom FROM photo_placements ORDER BY ord ASC, id DESC")
+    by_mem = {}
+    for p in pls:
+        by_mem.setdefault(p["memory_id"], []).append({k: p[k] for k in ("slot_id", "ord", "focal_x", "focal_y", "zoom")})
+    for m in mems:
+        m["placements"] = by_mem.get(m["id"], [])
+    return {"memories": mems, "stories": q("SELECT * FROM stories WHERE secret=1 ORDER BY id DESC")}
 
 def _patch(table, i, b, spec):
     sets, vals = [], []
@@ -420,7 +497,7 @@ def edit_track(i: int, b: dict, _=Depends(admin)):
     if b.get("ord") not in (None, ""): q("UPDATE tracks SET ord=? WHERE id=?", (max(0, int(b["ord"])), i))
     return {"ok": True}
 
-BACKUP_TABLES = ("members", "memories", "guestbook", "capsules", "settings", "stories", "chapters", "tracks")
+BACKUP_TABLES = ("members", "memories", "guestbook", "capsules", "settings", "stories", "chapters", "tracks", "photo_placements")
 
 @app.get("/api/export")
 def export_backup(_=Depends(admin)):   # bản sao lưu đầy đủ: dữ liệu + mọi ảnh/video/nhạc (file .zip, chỉ quản trị tải được)
@@ -499,7 +576,7 @@ def _ck(days): return dict(httponly=True, samesite="none" if CROSS else "lax", s
 ORIGINS = [o.strip().rstrip("/") for o in os.getenv("ALLOWED_ORIGINS", "").split(",") if o.strip()]
 if ORIGINS:
     from starlette.middleware.cors import CORSMiddleware
-    app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=True, allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    app.add_middleware(CORSMiddleware, allow_origins=ORIGINS, allow_credentials=True, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
                        allow_headers=["Content-Type", "Authorization", "X-Requested-With", "X-Member-Token"], expose_headers=["Content-Range", "Accept-Ranges"])
 
 class PwChange(BaseModel): old: str = Field("", max_length=100); new: str = Field("", max_length=100)
@@ -567,6 +644,7 @@ def bulk_memories(b: Bulk, _=Depends(admin)):   # thao tác hàng loạt cho nhi
     if a == "delete":
         for m in rows:
             for k in ("file", "video", "thumb"): drop_file(m.get(k))
+        q(f"DELETE FROM photo_placements WHERE memory_id IN ({ph})", tuple(ids))
         q(f"DELETE FROM memories WHERE id IN ({ph})", tuple(ids))
     elif a in ("feature", "unfeature"): q(f"UPDATE memories SET featured=? WHERE id IN ({ph})", (1 if a == "feature" else 0, *ids))
     elif a in ("secret", "public"):
@@ -574,6 +652,11 @@ def bulk_memories(b: Bulk, _=Depends(admin)):   # thao tác hàng loạt cho nhi
         for m in rows:
             for k in ("file", "video", "thumb"):
                 if m.get(k): q("UPDATE files SET secret=? WHERE name=?", (s, m[k]))
+        if s == 1:
+            pub_slots = [k for k, v in _slots_map().items() if v.get("allow_public", True)]
+            if pub_slots:
+                sph = ",".join("?" * len(pub_slots))
+                q(f"DELETE FROM photo_placements WHERE memory_id IN ({ph}) AND slot_id IN ({sph})", (*ids, *pub_slots))
         q(f"UPDATE memories SET secret=? WHERE id IN ({ph})", (s, *ids))
     elif a == "chapter": q(f"UPDATE memories SET chapter_id=? WHERE id IN ({ph})", (int(b.value or 0) or None, *ids))
     elif a == "category": q(f"UPDATE memories SET category=? WHERE id IN ({ph})", ((b.value.strip()[:30] or "Khác"), *ids))
@@ -610,13 +693,43 @@ def _img_ext(d):
     e = next((x for mg, x in MAGIC.items() if d.startswith(mg)), None)
     return None if (e == ".webp" and d[8:12] != b"WEBP") else e
 
+def _clean_proposed_placements(raw: str):
+    if not raw or not raw.strip():
+        return []
+    try:
+        items = json.loads(raw)
+    except Exception:
+        raise HTTPException(400, "Đề xuất vị trí ảnh không hợp lệ.")
+    if not isinstance(items, list):
+        raise HTTPException(400, "Đề xuất vị trí ảnh không hợp lệ.")
+    smap = _slots_map()
+    out = []
+    seen = set()
+    for idx, p in enumerate(items[:10]):
+        if not isinstance(p, dict): continue
+        sid = str(p.get("slot_id") or "")
+        slot = smap.get(sid)
+        if not slot or not slot.get("allow_public", True) or sid in seen:
+            continue
+        seen.add(sid)
+        out.append({
+            "slot_id": sid,
+            "ord": max(0, min(99, int(p.get("ord") or idx))),
+            "focal_x": max(0.0, min(100.0, float(p.get("focal_x") if p.get("focal_x") is not None else 50.0))),
+            "focal_y": max(0.0, min(100.0, float(p.get("focal_y") if p.get("focal_y") is not None else 50.0))),
+            "zoom": max(1.0, min(3.0, float(p.get("zoom") if p.get("zoom") is not None else 1.0))),
+        })
+    return out
+
 @app.post("/api/submit")
 async def submit(request: Request, name: str = Form(..., min_length=1, max_length=40), kind: str = Form("photo", pattern="^(photo|story)$"),
                  title: str = Form("", max_length=80), caption: str = Form("", max_length=200), text: str = Form("", max_length=400), year: int = Form(0),
+                 proposed_placements: str = Form("", max_length=4000),
                  file: UploadFile | None = File(None), thumb: UploadFile | None = File(None)):
     if not is_member(request): raise HTTPException(401, "Cần nhập mã lớp để đóng góp.")
     limit("sub:" + request.client.host, 12, 3600)
     f = th = None
+    prop = _clean_proposed_placements(proposed_placements) if kind == "photo" else []
     if kind == "photo":
         if not (file and file.filename): raise HTTPException(400, "Hãy chọn một ảnh.")
         d = await file.read(MAX_UPLOAD + 1)
@@ -628,21 +741,53 @@ async def submit(request: Request, name: str = Form(..., min_length=1, max_lengt
             if te and len(t) <= 1024 * 1024: th = save_file(t, te, 1)
         f = save_file(d, e, 1)
     elif not text.strip(): raise HTTPException(400, "Hãy viết nội dung câu chuyện.")
-    q("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,created,status) VALUES(?,?,?,?,?,?,?,?,?,'pending')", (kind, name.strip(), title.strip(), caption.strip(), year or None, text.strip(), f, th, time.time()))
+    q("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,created,status,proposed_placements) VALUES(?,?,?,?,?,?,?,?,?,'pending',?)",
+      (kind, name.strip(), title.strip(), caption.strip(), year or None, text.strip(), f, th, time.time(), json.dumps(prop, ensure_ascii=False)))
     return {"ok": True}
 
 @app.get("/api/admin/submissions")
-def admin_subs(_=Depends(admin)): return q("SELECT id,kind,name,title,caption,year,text,file,thumb,created FROM submissions WHERE status='pending' ORDER BY id")
+def admin_subs(_=Depends(admin)):
+    rows = q("SELECT id,kind,name,title,caption,year,text,file,thumb,created,proposed_placements FROM submissions WHERE status='pending' ORDER BY id")
+    for r in rows:
+        try: r["proposed_placements"] = json.loads(r.get("proposed_placements") or "[]")
+        except Exception: r["proposed_placements"] = []
+    return rows
 
 @app.post("/api/admin/submissions/{i}/approve")
-def approve_sub(i: int, _=Depends(admin)):
+async def approve_sub(i: int, request: Request, _=Depends(admin)):
     s = q("SELECT * FROM submissions WHERE id=?", (i,), one=True)
     if not s or s["status"] != "pending": raise HTTPException(404, "Không tìm thấy đóng góp đang chờ.")
+    body = None
+    try:
+        raw = await request.body()
+        if raw: body = json.loads(raw)
+    except Exception:
+        body = None
     if s["kind"] == "photo":
         for nm in (s["file"], s["thumb"]):
             if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
         q("INSERT INTO memories(title,category,year,file,caption,thumb,secret) VALUES(?,?,?,?,?,?,0)",
           (s["title"] or "Ảnh của " + s["name"], "Đóng góp", s["year"] or date.today().year, s["file"], (s["caption"] + " · " if s["caption"] else "") + "gửi bởi " + s["name"], s["thumb"]))
+        mid_row = q("SELECT MAX(id) AS id FROM memories", one=True)
+        mid = mid_row["id"] if mid_row else None
+        if mid:
+            if isinstance(body, dict) and "placements" in body:
+                pls = _clean_proposed_placements(json.dumps(body.get("placements") or []))
+            else:
+                try: pls = json.loads(s.get("proposed_placements") or "[]")
+                except Exception: pls = []
+            smap = _slots_map()
+            for p in pls:
+                sid = p.get("slot_id")
+                slot = smap.get(sid)
+                if not slot: continue
+                cap = max(1, int(slot.get("capacity") or 1))
+                existing = q("SELECT id FROM photo_placements WHERE slot_id=? ORDER BY ord ASC, id DESC", (sid,))
+                if len(existing) >= cap:
+                    for old in existing[cap - 1:]:
+                        q("DELETE FROM photo_placements WHERE id=?", (old["id"],))
+                q("INSERT INTO photo_placements(memory_id,slot_id,ord,focal_x,focal_y,zoom) VALUES(?,?,?,?,?,?)",
+                  (mid, sid, int(p.get("ord") or 0), float(p.get("focal_x") or 50), float(p.get("focal_y") or 50), float(p.get("zoom") or 1.0)))
     else: q("INSERT INTO stories(text,author,kind,secret) VALUES(?,?,?,0)", (s["text"], s["name"], "story"))
     q("DELETE FROM submissions WHERE id=?", (i,)); return {"ok": True}
 

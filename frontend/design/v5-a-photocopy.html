@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B1K40 — Hướng A · Photocopy một màu đỏ (prototype V5)</title>
+  <link rel="icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/design/v5-a.css">
+</head>
+<body>
+  <!-- Bộ lọc in: duotone đỏ rượu #8F0A1B → hồng #FBDDE0, bản lệch màu -->
+  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="toner" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.45" intercept="-.16"/>
+        <feFuncG type="linear" slope="1.45" intercept="-.16"/>
+        <feFuncB type="linear" slope="1.45" intercept="-.16"/>
+      </feComponentTransfer>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues=".561 .984"/>
+        <feFuncG type="table" tableValues=".039 .867"/>
+        <feFuncB type="table" tableValues=".106 .878"/>
+      </feComponentTransfer>
+    </filter>
+    <filter id="toner-ghost" color-interpolation-filters="sRGB">
+      <feColorMatrix type="matrix" values=".2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  .2126 .7152 .0722 0 0  0 0 0 1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="table" tableValues=".847 1"/>
+        <feFuncG type="table" tableValues=".278 1"/>
+        <feFuncB type="table" tableValues=".271 1"/>
+      </feComponentTransfer>
+    </filter>
+  </svg>
+
+  <main>
+    <!-- MÀN ĐẦU — nhân vật chính: một tấm ảnh lớp photocopy tràn mép -->
+    <section class="hero" aria-label="B1K40">
+      <figure class="xerox hero-print">
+        <img class="xerox-base" src="/assets/photos/b1k40-07-1024.webp" width="1024" height="931"
+             alt="Cả nhóm mặc áo đỏ ngồi dưới chân cầu thang" fetchpriority="high" decoding="async">
+        <img class="xerox-ghost" src="/assets/photos/b1k40-07-1024.webp" width="1024" height="931" alt="" aria-hidden="true">
+        <span class="xerox-dots" aria-hidden="true"></span>
+        <figcaption class="hero-no">07</figcaption>
+      </figure>
+
+      <img class="hero-logo" src="/assets/b1k40-logo-512.webp" width="512" height="512" alt="Logo B1K40 — B1asting Elements">
+
+      <p class="hero-vert">B1K40 · B1asting Elements · THPT Chuyên Lê Quý Đôn</p>
+
+      <div class="hero-aside">
+        <h1 class="hero-title">B1K40</h1>
+        <p class="hero-sub">B1asting Elements<br>THPT Chuyên Lê Quý Đôn</p>
+        <p class="hero-links"><a href="#tap-anh">xem ảnh ↓</a> <a href="#muc-luc">mục lục</a></p>
+      </div>
+    </section>
+
+    <!-- XẤP ẢNH CHỒNG -->
+    <section class="pile" id="tap-anh" aria-label="Ảnh lớp">
+      <figure class="xerox p1">
+        <img class="xerox-base" src="/assets/photos/b1k40-01-1024.webp" srcset="/assets/photos/b1k40-01-640.webp 640w, /assets/photos/b1k40-01-1024.webp 1024w" sizes="(max-width: 760px) 96vw, 64vw" width="1024" height="768" loading="lazy" decoding="async" alt="Cả lớp chụp chung trong phòng học, mỗi người cầm một túi quà nhỏ">
+        <img class="xerox-ghost" src="/assets/photos/b1k40-01-1024.webp" srcset="/assets/photos/b1k40-01-640.webp 640w, /assets/photos/b1k40-01-1024.webp 1024w" sizes="(max-width: 760px) 96vw, 64vw" width="1024" height="768" loading="lazy" alt="" aria-hidden="true">
+        <span class="xerox-dots" aria-hidden="true"></span>
+      </figure>
+      <figure class="xerox p3">
+        <img class="xerox-base" src="/assets/photos/b1k40-06-640.webp" width="640" height="640" loading="lazy" decoding="async" alt="Một bạn nữ áo dài xanh giơ tay chữ V, cầm hộp quà dán nhãn B1asting Elements">
+        <img class="xerox-ghost" src="/assets/photos/b1k40-06-640.webp" width="640" height="640" loading="lazy" alt="" aria-hidden="true">
+        <span class="xerox-dots" aria-hidden="true"></span>
+      </figure>
+      <figure class="xerox p2">
+        <img class="xerox-base" src="/assets/photos/b1k40-03-1024.webp" srcset="/assets/photos/b1k40-03-640.webp 640w, /assets/photos/b1k40-03-1024.webp 1024w" sizes="(max-width: 760px) 72vw, 38vw" width="1024" height="768" loading="lazy" decoding="async" alt="Các bạn nữ mặc áo dài xanh cầm thiệp, đứng quanh một bó hoa lớn">
+        <img class="xerox-ghost" src="/assets/photos/b1k40-03-1024.webp" srcset="/assets/photos/b1k40-03-640.webp 640w, /assets/photos/b1k40-03-1024.webp 1024w" sizes="(max-width: 760px) 72vw, 38vw" width="1024" height="768" loading="lazy" alt="" aria-hidden="true">
+        <span class="xerox-dots" aria-hidden="true"></span>
+      </figure>
+      <p class="pile-no">01 · 06 · 03</p>
+      <p class="pile-todo">[cần nội dung thật]</p>
+    </section>
+
+    <!-- MỘT DÒNG CHỮ LỚN -->
+    <section class="say" aria-label="Khẩu hiệu">
+      <p class="say-line l1">Khu vườn nhỏ</p>
+      <p class="say-line l2">nơi thanh xuân</p>
+      <p class="say-line l3">vẫn đang nở hoa</p>
+      <figure class="xerox say-photo">
+        <img class="xerox-base" src="/assets/photos/b1k40-02-640.webp" width="640" height="480" loading="lazy" decoding="async" alt="Hai bạn nam cúi đầu đọc một mẩu giấy viết tay">
+        <span class="xerox-dots" aria-hidden="true"></span>
+      </figure>
+      <p class="say-small">02</p>
+    </section>
+
+    <!-- DẢI ẢNH TRÀN HAI MÉP -->
+    <section class="strip" aria-label="Thêm ảnh lớp">
+      <figure class="xerox s1">
+        <img class="xerox-base" src="/assets/photos/b1k40-04-1024.webp" srcset="/assets/photos/b1k40-04-640.webp 640w, /assets/photos/b1k40-04-1024.webp 1024w" sizes="(max-width: 760px) 100vw, 38vw" width="1024" height="625" loading="lazy" decoding="async" alt="Các bạn nam áo sơ mi trắng cầm túi giấy và thiệp đỏ">
+        <span class="xerox-dots" aria-hidden="true"></span>
+        <figcaption>04</figcaption>
+      </figure>
+      <figure class="xerox s2">
+        <img class="xerox-base" src="/assets/photos/b1k40-05-1024.webp" srcset="/assets/photos/b1k40-05-640.webp 640w, /assets/photos/b1k40-05-1024.webp 1024w" sizes="(max-width: 760px) 64vw, 33vw" width="1024" height="667" loading="lazy" decoding="async" alt="Nhóm bạn mặc áo trắng khăn đỏ, cầm quạt giấy và trống con">
+        <span class="xerox-dots" aria-hidden="true"></span>
+        <figcaption>05</figcaption>
+      </figure>
+      <figure class="xerox s3">
+        <img class="xerox-base" src="/assets/photos/b1k40-08-640.webp" width="640" height="640" loading="lazy" decoding="async" alt="Các bạn nam treo lá cờ đỏ lên bảng">
+        <span class="xerox-dots" aria-hidden="true"></span>
+        <figcaption>08</figcaption>
+      </figure>
+    </section>
+  </main>
+
+  <!-- Mục lục tạm: CHƯA thiết kế điều hướng, chờ chọn hướng -->
+  <footer class="foot" id="muc-luc">
+    <p class="foot-note">mục lục tạm — điều hướng chưa thiết kế</p>
+    <ul class="foot-list">
+      <li><a href="/film-roll/">Cuộn phim</a></li>
+      <li><a href="/chapters/">Các chương</a></li>
+      <li><a href="/the-cast/">Thành viên</a></li>
+      <li><a href="/stories/">Chuyện lớp</a></li>
+      <li><a href="/yearbook/">Kỷ yếu</a></li>
+      <li><a href="/letters/">Hộp thư</a></li>
+      <li><a href="/playlists/">Nhạc của lớp</a></li>
+      <li><a href="/guestbook/">Lưu bút</a></li>
+      <li><a href="/about/">Về B1K40</a></li>
+    </ul>
+    <p class="foot-sign">B1K40 · B1asting Elements · THPT Chuyên Lê Quý Đôn</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phòng thử chuyển động — B1K40 V6.3</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body data-page="atmosphere" data-atmos="golden" data-atmos-default="on">
+<main id="main">
+  <section class="page-shell" data-tone="morning" data-wm-tone="paper">
+    <h1 class="page-h1">Phòng thử chuyển động</h1>
+    <p class="page-lead">Kiểm tra trực tiếp Lớp Sự Sống V6.3 (I1–I10, S1–S10, R1–R5), Lớp Hoài Niệm tĩnh mặc định và Lớp Khí Quyển động (A1–A4, B1–B8). Dùng cờ <code>?motion=off</code>, <code>?fx=off</code>, <code>?fx=on&amp;degrade=off</code>, <code>?nostalgia=off</code> để đo tách biệt.</p>
+
+    <div class="atmos-hud" role="status" aria-live="polite">
+      <span>FPS (rAF): <strong id="hud-fps">—</strong></span>
+      <span>Animation đang chạy: <strong id="hud-anims">—</strong></span>
+      <span>Lớp khí quyển: <strong id="hud-layers">—</strong></span>
+      <span>Trạng thái: <strong id="hud-mode">—</strong></span>
+    </div>
+
+    <!-- 1h: Dùng .tab-pen/.link-pen (chữ + nét bút), KHÔNG hộp chữ nhật đỏ rượu -->
+    <div class="comp-row">
+      <button class="tab-pen" type="button" data-motion-toggle="1" aria-pressed="true">CHUYỂN ĐỘNG: BẬT</button>
+      <button class="tab-pen" type="button" data-fx-toggle="1" aria-pressed="true">HIỆU ỨNG PHIM: BẬT</button>
+    </div>
+  </section>
+
+  <section class="comp-sec sec-paper" data-tone="noon" data-wm-tone="paper">
+    <h2>01 · Tầng T1 Idle (I1–I10)</h2>
+    <div class="fx-switch-grid">
+      <button class="tab-pen" type="button" data-fx-id="I1" aria-pressed="true">I1 Hero KB</button>
+      <button class="tab-pen" type="button" data-fx-id="I2" aria-pressed="true">I2 Ảnh thở</button>
+      <button class="tab-pen" type="button" data-fx-id="I3" aria-pressed="true">I3 Chữ dọc</button>
+      <button class="tab-pen" type="button" data-fx-id="I4" aria-pressed="true">I4 Slogan chạy</button>
+      <button class="tab-pen" type="button" data-fx-id="I5" aria-pressed="true">I5 Rung WM</button>
+      <button class="tab-pen" type="button" data-fx-id="I6" aria-pressed="true">I6 Logo thở</button>
+      <button class="tab-pen" type="button" data-fx-id="I7" aria-pressed="true">I7 Menu đổi ảnh</button>
+      <button class="tab-pen" type="button" data-fx-id="I8" aria-pressed="true">I8 Băng phim</button>
+      <button class="tab-pen" type="button" data-fx-id="I9" aria-pressed="true">I9 Timecode</button>
+      <button class="tab-pen" type="button" data-fx-id="I10" aria-pressed="true">I10 CTA thở</button>
+    </div>
+
+    <h2>02 · Tầng T2 Scroll (S1–S10) &amp; T3 Reveal (R1–R5)</h2>
+    <div class="fx-switch-grid">
+      <button class="tab-pen" type="button" data-fx-id="S1" aria-pressed="true">S1 Tiến độ</button>
+      <button class="tab-pen" type="button" data-fx-id="S2" aria-pressed="true">S2 Parallax</button>
+      <button class="tab-pen" type="button" data-fx-id="S3" aria-pressed="true">S3 Tô outline</button>
+      <button class="tab-pen" type="button" data-fx-id="S4" aria-pressed="true">S4 Khoanh cuộn</button>
+      <button class="tab-pen" type="button" data-fx-id="S5" aria-pressed="true">S5 Đổi tông</button>
+      <button class="tab-pen" type="button" data-fx-id="S6" aria-pressed="true">S6 Biên sóng</button>
+      <button class="tab-pen" type="button" data-fx-id="S7" aria-pressed="true">S7 Kể chuyện</button>
+      <button class="tab-pen" type="button" data-fx-id="S8" aria-pressed="true">S8 Tách ảnh</button>
+      <button class="tab-pen" type="button" data-fx-id="S9" aria-pressed="true">S9 Footer chạy</button>
+      <button class="tab-pen" type="button" data-fx-id="S10" aria-pressed="true">S10 Tráng cuộn</button>
+      <button class="tab-pen" type="button" data-fx-id="R1" aria-pressed="true">R1 Tiêu đề</button>
+      <button class="tab-pen" type="button" data-fx-id="R2" aria-pressed="true">R2 Đặt ảnh</button>
+      <button class="tab-pen" type="button" data-fx-id="R3" aria-pressed="true">R3 Chú thích</button>
+      <button class="tab-pen" type="button" data-fx-id="R4" aria-pressed="true">R4 Đếm số</button>
+      <button class="tab-pen" type="button" data-fx-id="R5" aria-pressed="true">R5 Footer</button>
+    </div>
+  </section>
+
+  <section class="comp-sec sec-pink" data-tone="golden" data-wm-tone="paper">
+    <h2>03 · Lớp khí quyển phim động (A1–A4)</h2>
+    <div class="comp-row">
+      <button class="tab-pen" type="button" data-layer-btn="grain" aria-pressed="true">A1 Hạt phim</button>
+      <button class="tab-pen" type="button" data-layer-btn="vig" aria-pressed="true">A2 Vignette ấm</button>
+      <button class="tab-pen" type="button" data-layer-btn="leak" aria-pressed="true">A3 Rò sáng</button>
+      <button class="tab-pen" type="button" data-layer-btn="dust" aria-pressed="true">A4 Bụi &amp; xước</button>
+      <button class="tab-pen" type="button" data-layer-btn="lamp" aria-pressed="false">B6 Đèn bàn</button>
+    </div>
+    <div class="comp-row">
+      <button class="link-pen" id="demo-b2" type="button">Chạy lại B2 Tráng phim (700ms)</button>
+      <button class="link-pen" id="demo-b4" type="button">Chạy B4 Cắt phim (120ms)</button>
+      <button class="btn-cta" id="demo-b7" type="button">Mở B7 Chiếu phim</button>
+    </div>
+  </section>
+
+  <section class="comp-sec sec-ivory" data-tone="dusk" data-wm-tone="paper">
+    <h2>04 · B8 Phim cháy (404)</h2>
+    <figure class="photo-box burn-frame burn-hero">
+      <img src="/assets/photos/b1k40-01-1024.webp" width="1024" height="768" alt="Ảnh lớp B1K40 với hiệu ứng phim cháy">
+      <div class="burn-edge" aria-hidden="true"></div>
+      <div class="burn-glow" aria-hidden="true"></div>
+      <p class="burn-title">Khung hình này đã mất</p>
+      <span class="frame-tag">404</span>
+    </figure>
+  </section>
+</main>
+<script src="/config.js"></script>
+<script src="/js/motion.js"></script>
+<script src="/js/b1.js"></script>
+<script src="/js/atmos.js"></script>
+</body>
+</html>

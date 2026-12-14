@@ -1,3 +1,57 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Letters · Analog Summer</title></head>
-<body data-page="letters"><main><header class="phead"><p class="mono">07 / TIME CAPSULE</p><h1>Hộp thư cũ</h1></header><section class="wrap lt"><div class="envs" id="envs"></div>
-<form class="form" id="lform"><h2 class="sec">Viết một lá thư</h2><input name="name" placeholder="Tên của bạn" maxlength="40" required><textarea name="text" rows="5" maxlength="500" placeholder="Bạn muốn nói gì với tương lai?" required></textarea><label>Ngày mở <input name="open_at" type="date" required></label><button class="btn" type="submit">NIÊM PHONG THƯ</button><p class="msg" role="status"></p></form></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hộp thư — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-envelope" data-page="letters" data-atmos="golden">
+<main id="main">
+  <!-- KHUNG XƯƠNG 8 (`/letters/`): envelope (1 nền duy nhất, không sóng, biểu mẫu niêm phong ở giữa) | Mở đầu: single-envelope-centered-form -->
+  <section class="lt-single" data-surface="envelope" data-opening="single-envelope-centered-form" data-tone="golden" data-wm-tone="paper">
+    <header class="lt-single-head">
+      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <h1 class="ed-mega m-mask"><span>Hộp thư</span></h1>
+      <span class="ed-outline" aria-hidden="true">GỬI TƯƠNG LAI</span>
+      <p class="ed-inline-meta" id="letters-meta">THPT Chuyên Lê Quý Đôn</p>
+    </header>
+
+    <div class="lt-envelope-box">
+      <form class="raw-form lt-form" id="lform">
+        <h2 class="lt-form-h">Niêm phong thư</h2>
+        <label>Tên người gửi<input id="lt-name" name="name" required maxlength="60" placeholder="Tên của bạn"></label>
+        <label>Ngày mở khóa (ngày/tháng/năm)<input id="lt-date" name="open_at" type="date" lang="vi" required></label>
+        <label>Nội dung thư<textarea id="lt-text" name="text" required maxlength="2000" rows="5" placeholder="Viết cho tương lai..."></textarea></label>
+        <div class="gb-form-act">
+          <button class="btn-ink" type="submit">Niêm phong</button>
+          <span class="msg" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+
+      <aside class="lt-side-photo" data-slot="letters.side" data-slot-mode="stack" aria-label="Ảnh Hộp thư">
+        <figure class="photo-box lt-side-card m-breathe m-idle">
+          <button class="photo-btn" type="button" data-photo-no="03" data-cursor="XEM" aria-label="Xem khung 03">
+            <img src="/assets/photos/b1k40-03-640.webp" width="640" height="480" fetchpriority="high" decoding="async" alt="Ảnh tập thể B1K40">
+          </button>
+          <span class="frame-tag">03</span>
+        </figure>
+      </aside>
+    </div>
+
+    <div class="lt-vault-inline" id="lt-vault-wrap" hidden>
+      <h2 class="ed-sec-h m-mask"><span>Những phong thư đã gửi</span></h2>
+      <div class="lt-vault" id="envs"></div>
+    </div>
+  </section>
+</main>
+<script src="/js/motion.js"></script>
+<script src="/js/atmos.js"></script>
+<script src="/js/b1.js"></script>
+</body>
+</html>

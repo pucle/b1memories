@@ -1,3 +1,48 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Soundtrack · Analog Summer</title></head>
-<body data-page="playlists"><main><header class="phead"><p class="mono">08 / SOUNDTRACK OF OUR YOUTH</p><h1>Băng cassette của lớp</h1></header><section class="wrap"><div class="cas" aria-label="Máy cassette"><div class="lbl"><p class="hand" id="ctitle"></p><p class="mono" id="cart"></p></div><div class="win"><span class="reel" id="r1"></span><canvas id="viz" width="120" height="36" aria-hidden="true"></canvas><span class="reel" id="r2"></span></div></div><audio id="au" preload="none"></audio>
-<div class="deck"><button id="tprev" type="button">PREV</button><button id="tplay" type="button">PLAY</button><button id="tnext" type="button">NEXT</button><input id="tseek" type="range" min="0" max="1" step="0.1" value="0" aria-label="Tua bài"><span class="mono" id="ttime">0:00 / 0:00</span><input id="tvol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Âm lượng"></div><p class="mono" id="tnote"></p><div class="tg" id="tg"></div></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nhạc của lớp — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-dark" data-page="playlists" data-atmos="darkroom">
+<main id="main">
+  <!-- KHUNG XƯƠNG 10 (`/playlists/`): darkroom | Mở đầu: darkroom-music-stage -->
+  <section class="pl-stage" data-surface="darkroom-stage" data-opening="darkroom-music-stage" data-tone="darkroom" data-wm-tone="dark">
+    <header class="pl-head">
+      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <h1 class="ed-mega m-mask"><span>Nhạc của lớp</span></h1>
+      <p class="ed-inline-meta" id="pl-meta">THPT Chuyên Lê Quý Đôn</p>
+    </header>
+
+    <div class="pl-player" id="pl-player" hidden>
+      <div class="pl-now">
+        <strong id="pl-now-title">—</strong>
+        <span id="pl-now-artist">B1K40</span>
+      </div>
+      <div class="pl-ctl">
+        <button class="link-pen" id="pl-prev" type="button">Bài trước</button>
+        <button class="link-pen" id="pl-next" type="button">Bài sau</button>
+      </div>
+      <audio id="pl-audio" controls preload="none"></audio>
+    </div>
+
+    <ol class="pl-list" id="pl-list" hidden></ol>
+
+    <div class="pl-empty" id="pl-empty">
+      <p>Chưa có bài hát nào được đăng.</p>
+      <a class="link-pen" href="/film-roll/">Mở cuộn phim</a>
+    </div>
+  </section>
+</main>
+<script src="/js/motion.js"></script>
+<script src="/js/atmos.js"></script>
+<script src="/js/b1.js"></script>
+</body>
+</html>

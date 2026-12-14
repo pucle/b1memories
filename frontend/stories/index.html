@@ -1,2 +1,57 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Class Stories · Analog Summer</title></head>
-<body data-page="stories"><main><header class="phead"><p class="mono">05 / CLASS STORIES</p><h1>Chuyện của lớp mình</h1></header><section class="wrap"><div class="clips" id="clips"></div></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chuyện lớp — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-paper" data-page="stories" data-atmos="noon">
+<main id="main">
+  <!-- KHUNG XƯƠNG 6 (`/stories/`): paper (light reading column + narrow side-margin photo <30%) | Mở đầu: light-reading-column-side-margin -->
+  <section class="st-editorial" data-surface="paper-read" data-opening="light-reading-column-side-margin" data-tone="noon" data-wm-tone="paper">
+    <header class="st-head">
+      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <h1 class="ed-mega m-mask"><span>Chuyện lớp</span></h1>
+      <p class="ed-inline-meta" id="stories-meta" hidden></p>
+    </header>
+
+    <div class="st-grid">
+      <article class="st-col">
+        <div id="stories-feed-wrap" hidden>
+          <div class="stories-feed" id="clips"></div>
+        </div>
+        <p class="st-empty" id="stories-empty">Chưa có chuyện lớp nào.</p>
+        <div class="st-actions">
+          <a class="link-pen" href="/film-roll/">Mở cuộn phim</a>
+          <a class="link-pen" href="/guestbook/">Viết lưu bút</a>
+        </div>
+      </article>
+
+      <aside class="st-margin" data-slot="stories.margin" data-slot-mode="stack" aria-label="Ảnh Chuyện lớp">
+        <figure class="photo-box st-margin-card m-rise">
+          <button class="photo-btn" type="button" data-photo-no="02" data-cursor="XEM" aria-label="Xem khung 02">
+            <img src="/assets/photos/b1k40-02-640.webp" width="640" height="480" fetchpriority="high" decoding="async" alt="Ảnh bạn học B1K40 trong lớp">
+          </button>
+          <span class="frame-tag">02</span>
+        </figure>
+        <figure class="photo-box st-margin-card m-rise">
+          <button class="photo-btn" type="button" data-photo-no="08" data-cursor="XEM" aria-label="Xem khung 08">
+            <img src="/assets/photos/b1k40-08-640.webp" width="640" height="640" loading="lazy" decoding="async" alt="Ảnh lớp B1K40">
+          </button>
+          <span class="frame-tag">08</span>
+        </figure>
+      </aside>
+    </div>
+  </section>
+</main>
+<script src="/js/motion.js"></script>
+<script src="/js/atmos.js"></script>
+<script src="/js/b1.js"></script>
+</body>
+</html>

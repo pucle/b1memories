@@ -1,0 +1,221 @@
+{
+  "pages": [
+    { "id": "home", "url": "/", "label": "Trang chủ" },
+    { "id": "about", "url": "/about/", "label": "Về B1K40" },
+    { "id": "chapters", "url": "/chapters/", "label": "Các chương" },
+    { "id": "the-cast", "url": "/the-cast/", "label": "Thành viên" },
+    { "id": "stories", "url": "/stories/", "label": "Chuyện lớp" },
+    { "id": "guestbook", "url": "/guestbook/", "label": "Lưu bút" },
+    { "id": "letters", "url": "/letters/", "label": "Hộp thư" },
+    { "id": "yearbook", "url": "/yearbook/", "label": "Kỷ yếu" },
+    { "id": "chapter", "url": "/chapter/", "label": "Chi tiết chương" },
+    { "id": "secret", "url": "/secret/", "label": "Phòng kín" }
+  ],
+  "slots": [
+    {
+      "id": "home.hero",
+      "page": "home",
+      "label": "Ảnh chính màn đầu",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 3,
+      "allow_public": true,
+      "defaults": [
+        { "no": "07", "focal_x": 50, "focal_y": 88, "zoom": 1.0 },
+        { "no": "01", "focal_x": 50, "focal_y": 56, "zoom": 1.0 },
+        { "no": "05", "focal_x": 50, "focal_y": 48, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "home.inset",
+      "page": "home",
+      "label": "Ảnh phụ cột hồng",
+      "ratio_1440": "1 / 1",
+      "ratio_390": "1 / 1",
+      "capacity": 1,
+      "allow_public": true,
+      "defaults": [
+        { "no": "06", "focal_x": 52, "focal_y": 28, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "home.pile",
+      "page": "home",
+      "label": "Cụm 3 ảnh chồng",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 3,
+      "allow_public": true,
+      "defaults": [
+        { "no": "02", "focal_x": 48, "focal_y": 36, "zoom": 1.0 },
+        { "no": "08", "focal_x": 50, "focal_y": 42, "zoom": 1.0 },
+        { "no": "13", "focal_x": 52, "focal_y": 42, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "home.say",
+      "page": "home",
+      "label": "Ảnh khối đỏ rượu",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 1,
+      "allow_public": true,
+      "defaults": [
+        { "no": "03", "focal_x": 50, "focal_y": 46, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "home.story",
+      "page": "home",
+      "label": "Dải chiếu cuộn trang chủ",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 4,
+      "allow_public": true,
+      "defaults": [
+        { "no": "04", "focal_x": 50, "focal_y": 54, "zoom": 1.0 },
+        { "no": "14", "focal_x": 52, "focal_y": 28, "zoom": 1.0 },
+        { "no": "16", "focal_x": 48, "focal_y": 46, "zoom": 1.0 },
+        { "no": "12", "focal_x": 52, "focal_y": 26, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "home.dusk",
+      "page": "home",
+      "label": "Dải 3 ảnh cuối trang chủ",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 3,
+      "allow_public": true,
+      "defaults": [
+        { "no": "01", "focal_x": 50, "focal_y": 58, "zoom": 1.0 },
+        { "no": "05", "focal_x": 50, "focal_y": 48, "zoom": 1.0 },
+        { "no": "06", "focal_x": 52, "focal_y": 28, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "about.panorama",
+      "page": "about",
+      "label": "Ảnh toàn cảnh lớp",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 1,
+      "allow_public": true,
+      "defaults": [
+        { "no": "01", "focal_x": 50, "focal_y": 56, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "chapters.scroll",
+      "page": "chapters",
+      "label": "Cuộn ảnh phải trang Các chương",
+      "ratio_1440": "16 / 10",
+      "ratio_390": "4 / 3",
+      "capacity": 6,
+      "allow_public": true,
+      "defaults": [
+        { "no": "05", "focal_x": 50, "focal_y": 48, "zoom": 1.0 },
+        { "no": "03", "focal_x": 50, "focal_y": 46, "zoom": 1.0 },
+        { "no": "08", "focal_x": 50, "focal_y": 42, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "the-cast.stage",
+      "page": "the-cast",
+      "label": "Ảnh tập thể sân khấu tối",
+      "ratio_1440": "16 / 10",
+      "ratio_390": "4 / 3",
+      "capacity": 1,
+      "allow_public": true,
+      "defaults": [
+        { "no": "04", "focal_x": 50, "focal_y": 54, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "the-cast.duo",
+      "page": "the-cast",
+      "label": "Cặp ảnh trang Thành viên",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 2,
+      "allow_public": true,
+      "defaults": [
+        { "no": "11", "focal_x": 28, "focal_y": 58, "zoom": 1.0 },
+        { "no": "17", "focal_x": 48, "focal_y": 44, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "stories.margin",
+      "page": "stories",
+      "label": "Ảnh lề bên Chuyện lớp",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 2,
+      "allow_public": true,
+      "defaults": [
+        { "no": "02", "focal_x": 48, "focal_y": 36, "zoom": 1.0 },
+        { "no": "08", "focal_x": 50, "focal_y": 42, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "guestbook.strip",
+      "page": "guestbook",
+      "label": "Dải ảnh dọc bên phải Lưu bút",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 2,
+      "allow_public": true,
+      "defaults": [
+        { "no": "07", "focal_x": 50, "focal_y": 78, "zoom": 1.0 },
+        { "no": "06", "focal_x": 52, "focal_y": 28, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "letters.side",
+      "page": "letters",
+      "label": "Ảnh cạnh biểu mẫu Hộp thư",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 1,
+      "allow_public": true,
+      "defaults": [
+        { "no": "03", "focal_x": 50, "focal_y": 46, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "yearbook.spread",
+      "page": "yearbook",
+      "label": "Trang ảnh cuốn Kỷ yếu",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 8,
+      "allow_public": true,
+      "defaults": [
+        { "no": "04", "focal_x": 50, "focal_y": 54, "zoom": 1.0 },
+        { "no": "05", "focal_x": 50, "focal_y": 48, "zoom": 1.0 },
+        { "no": "13", "focal_x": 52, "focal_y": 42, "zoom": 1.0 },
+        { "no": "14", "focal_x": 52, "focal_y": 28, "zoom": 1.0 }
+      ]
+    },
+    {
+      "id": "chapter.gallery",
+      "page": "chapter",
+      "label": "Bộ ảnh trong Chi tiết chương",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 8,
+      "allow_public": true,
+      "defaults": []
+    },
+    {
+      "id": "secret.board",
+      "page": "secret",
+      "label": "Bảng ảnh Phòng kín",
+      "ratio_1440": "4 / 3",
+      "ratio_390": "4 / 3",
+      "capacity": 8,
+      "allow_public": false,
+      "defaults": []
+    }
+  ]
+}

@@ -1,3 +1,58 @@
-<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#25221F"><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/apple-touch-icon.png"><meta property="og:type" content="website"><meta property="og:title" content="Kỷ yếu điện tử · Analog Summer"><meta property="og:description" content="We were here. We were young. And we will always have these memories."><link rel="icon" href="data:,"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Playwrite+VN:wght@400&display=swap" rel="stylesheet"><link rel="stylesheet" href="/analog.css"><title>Guestbook · Analog Summer</title></head>
-<body data-page="guestbook"><main><header class="phead"><p class="mono">09 / GUESTBOOK</p><h1>Lưu bút</h1></header><section class="wrap lt"><div class="gnotes" id="gnotes"></div>
-<form class="form" id="gform"><input name="name" placeholder="Tên của bạn" maxlength="40" required><textarea name="text" rows="4" maxlength="500" placeholder="Viết vài dòng cho lớp" required></textarea><button class="btn" type="submit">GỬI LỜI NHẮN</button><p class="msg" role="status"></p></form></section></main><script src="/config.js"></script><script src="/analog.js"></script></body></html>
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lưu bút — B1K40</title>
+<link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/bevietnampro-normal-400-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/fonts/fonts.css">
+<link rel="stylesheet" href="/css/b1.css">
+</head>
+<body class="tone-paper" data-page="guestbook" data-atmos="noon">
+<main id="main">
+  <!-- KHUNG XƯƠNG 7 (`/guestbook/`): paper (form hero left + narrow vertical strip right) > wine (approved notes when DB non-empty) | Mở đầu: form-hero-left-strip-right -->
+  <section class="gb-split" data-surface="paper-form" data-opening="form-hero-left-strip-right" data-tone="noon" data-wm-tone="paper">
+    <div class="gb-form-col">
+      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <h1 class="ed-mega m-mask"><span>Lưu bút</span></h1>
+      <p class="ed-inline-meta" id="gb-meta">THPT Chuyên Lê Quý Đôn</p>
+
+      <form class="raw-form gb-form" id="gform">
+        <label>Tên bạn<input id="gb-name" name="name" required maxlength="60" placeholder="Tên hoặc biệt danh"></label>
+        <label>Lời nhắn<textarea id="gb-text" name="text" required maxlength="600" rows="4" placeholder="Viết vài dòng để lại cho B1K40"></textarea></label>
+        <div class="gb-form-act">
+          <button class="btn-ink" type="submit">Gửi lưu bút</button>
+          <span class="msg" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </div>
+
+    <aside class="gb-strip-col" data-slot="guestbook.strip" data-slot-mode="stack" aria-label="Dải ảnh Lưu bút">
+      <figure class="photo-box gb-strip-card m-breathe m-idle">
+        <button class="photo-btn" type="button" data-photo-no="07" data-cursor="XEM" aria-label="Xem khung 07">
+          <img src="/assets/photos/b1k40-07-640.webp" width="640" height="582" fetchpriority="high" decoding="async" alt="Ảnh tập thể lớp B1K40 trên hành lang">
+        </button>
+        <span class="frame-tag">07</span>
+      </figure>
+      <figure class="photo-box gb-strip-card m-rise">
+        <button class="photo-btn" type="button" data-photo-no="06" data-cursor="XEM" aria-label="Xem khung 06">
+          <img src="/assets/photos/b1k40-06-640.webp" width="640" height="640" loading="lazy" decoding="async" alt="Ảnh thành viên B1K40">
+        </button>
+        <span class="frame-tag">06</span>
+      </figure>
+    </aside>
+  </section>
+
+  <section class="gb-wall-band" id="gb-wall-sec" data-surface="wine" data-tone="wine" data-wm-tone="dark" hidden>
+    <h2 class="ed-sec-h light m-mask"><span>Lời nhắn B1K40</span></h2>
+    <div class="gb-notes" id="gnotes"></div>
+  </section>
+</main>
+<script src="/js/motion.js"></script>
+<script src="/js/atmos.js"></script>
+<script src="/js/b1.js"></script>
+</body>
+</html>
