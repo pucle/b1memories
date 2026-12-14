@@ -446,9 +446,12 @@ def _drive_id(url: str) -> str:
     m = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?.*?id=)([A-Za-z0-9_-]{10,64})", url or "")
     return m.group(1) if m else ""
 
+_YT_SEARCH_CACHE = {}  # query_lower -> (ts, items)
+
 def _yt_api_key() -> str:
-    k = (os.getenv("YOUTUBE_API_KEY") or "").strip()
-    if k: return k
+    for env_name in ("YOUTUBE_DATA_API_KEY", "YOUTUBE_API_KEY"):
+        k = (os.getenv(env_name) or "").strip()
+        if k: return k
     r = q("SELECT v FROM settings WHERE k='youtube_api_key'", one=True)
     return (r["v"] or "").strip() if r else ""
 
@@ -1137,7 +1140,11 @@ def youtube_search(q_str: str = "", request: Request = None):
         return {"configured": bool(_yt_api_key()), "items": []}
     key = _yt_api_key()
     if not key:
-        return {"configured": False, "items": [], "message": "Quản trị viên chưa cấu hình YouTube API Key — bạn có thể dán trực tiếp link YouTube bên dưới."}
+        return {"configured": False, "items": [], "message": "Quản trị viên chưa cấu hình YOUTUBE_DATA_API_KEY — bạn có thể dán trực tiếp link YouTube bên dưới."}
+    ck = q_clean.lower()
+    cached = _YT_SEARCH_CACHE.get(ck)
+    if cached and (time.time() - cached[0]) < 600:
+        return {"configured": True, "cached": True, "items": cached[1]}
     if request: limit("ytsearch:" + request.client.host, 20, 300)
     params = urllib.parse.urlencode({
         "part": "snippet", "type": "video", "videoEmbeddable": "true",
@@ -1164,6 +1171,8 @@ def youtube_search(q_str: str = "", request: Request = None):
             "channel": _html.unescape(sn.get("channelTitle") or "")[:100],
             "thumbnail": th,
         })
+    if len(_YT_SEARCH_CACHE) > 80: _YT_SEARCH_CACHE.clear()
+    _YT_SEARCH_CACHE[ck] = (time.time(), items)
     return {"configured": True, "items": items}
 
 @app.post("/api/youtube/resolve")
