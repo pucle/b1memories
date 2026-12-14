@@ -1,5 +1,15 @@
 .venv/
 __pycache__/
 *.pyc
-backend/class.db
+backend/class.db*
 backend/uploads/
+.firebase/
+design/
+scripts/
+ART_DIRECTION.md
+DESIGN_CONCEPTS.md
+DESIGN_SYSTEM.md
+REDESIGN_AUDIT.md
+REGRESSION_REPORT.md
+VISUAL_QA.md
+fe be.zip
