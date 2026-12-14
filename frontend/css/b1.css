@@ -215,25 +215,26 @@ body[data-atmos="darkroom"] .fx-vig {
   to   { transform: translate3d(-3.5vw, 4vh, 0) scale(1.06); }
 }
 
-/* Ánh nắng chiều sân trường (mềm, ấm, nhẹ trên trang sáng) */
+/* Ánh nắng chiều sân trường — tia nắng xiên mềm qua tán cây (golden-hour, không neon) */
 .fx-sunlight {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 46;
   background:
-    radial-gradient(ellipse 68% 52% at 88% 4%, rgba(255, 226, 174, .22) 0%, rgba(255, 210, 152, .08) 44%, transparent 74%),
-    radial-gradient(ellipse 46% 36% at 12% 88%, rgba(255, 232, 192, .11) 0%, transparent 70%);
-  opacity: .85;
+    linear-gradient(126deg, rgba(255, 232, 174, .18) 0%, rgba(255, 218, 148, .08) 18%, transparent 36%, rgba(255, 228, 166, .11) 46%, transparent 62%),
+    radial-gradient(ellipse 68% 52% at 88% 4%, rgba(255, 226, 174, .24) 0%, rgba(255, 206, 138, .10) 44%, transparent 74%),
+    radial-gradient(ellipse 46% 36% at 12% 88%, rgba(255, 232, 192, .12) 0%, transparent 70%);
+  opacity: .88;
   contain: strict;
-  animation: fx-sun-breathe 22s ease-in-out infinite alternate;
+  animation: fx-sun-breathe 24s ease-in-out infinite alternate;
 }
 @keyframes fx-sun-breathe {
-  from { opacity: .68; transform: translate3d(0, 0, 0); }
-  to   { opacity: .96; transform: translate3d(-1.2%, 1%, 0); }
+  from { opacity: .72; transform: translate3d(0, 0, 0); }
+  to   { opacity: .98; transform: translate3d(-1.4%, 1.1%, 0); }
 }
 
-/* Cánh hoa phượng rơi thưa, tự nhiên (6 cánh, nhẹ DOM, ưu tiên rìa màn hình) */
+/* Cánh hoa phượng rơi đa lớp (tiền cảnh lớn sắc nét + hậu cảnh nhỏ chậm, tự nhiên theo gió) */
 .fx-petals {
   position: fixed;
   inset: 0;
@@ -244,15 +245,16 @@ body[data-atmos="darkroom"] .fx-vig {
 }
 .fx-petal {
   position: absolute;
-  top: -36px;
+  top: -42px;
   opacity: 0;
   pointer-events: none;
   will-change: transform, opacity;
   animation: fx-petal-fall var(--p-dur, 22s) linear var(--p-delay, 0s) infinite;
 }
+.fx-petal.is-fg svg { filter: drop-shadow(0 4px 6px rgba(100, 12, 18, .22)); }
 .fx-petal svg {
   display: block;
-  animation: fx-petal-sway 5.4s ease-in-out infinite alternate;
+  animation: fx-petal-sway 5.2s ease-in-out infinite alternate;
 }
 .fx-petal.p-2 svg, .fx-petal.p-4 svg { animation-duration: 6.8s; animation-direction: alternate-reverse; }
 .fx-petal.p-3 svg, .fx-petal.p-6 svg { animation-duration: 4.9s; }
@@ -2471,12 +2473,12 @@ html[data-motion="lite"] .pile .photo-box { transform: none !important; }
   background-image: url('/assets/school/lqddn-stairs.svg');
 }
 
-/* /stories/: Hồ sen & cành lá 1000 ngày xanh góc phải trên */
+/* /stories/: Hành lang rợp bóng dây leo & nắng chiều góc phải trên */
 .st-editorial::after {
-  top: 84px; right: 4vw;
-  width: clamp(240px, 26vw, 380px); height: clamp(166px, 18vw, 264px);
-  opacity: .88;
-  background-image: url('/assets/school/botanical-lotus.svg');
+  top: 76px; right: 4vw;
+  width: clamp(260px, 28vw, 410px); height: clamp(168px, 18vw, 264px);
+  opacity: .86;
+  background-image: url('/assets/school/lqddn-corridor.svg');
 }
 
 /* /letters/: Mặt trời mùa hạ góc phải trên + Cổng trường Lê Quý Đôn góc trái dưới */
@@ -2494,12 +2496,23 @@ html[data-motion="lite"] .pile .photo-box { transform: none !important; }
   background-image: url('/assets/school/lqddn-gate.svg');
 }
 
-/* /guestbook/: Cành phượng đỏ vươn nhẹ góc dưới trái */
+/* /guestbook/: Tán cây phượng đỏ rực sân trường vươn góc trái dưới */
 .gb-split::after {
-  left: 2vw; bottom: 12px;
-  width: clamp(240px, 26vw, 370px); height: clamp(172px, 18.5vw, 266px);
-  opacity: .78;
-  background-image: url('/assets/school/phuong-branch.svg');
+  left: 1vw; bottom: 6px;
+  width: clamp(280px, 32vw, 460px); height: clamp(132px, 15vw, 218px);
+  opacity: .82;
+  background-image: url('/assets/school/phuong-canopy.svg');
+}
+
+/* /about/ dải nhận diện: Tượng cụ Lê Quý Đôn dưới tán cây xanh góc phải dưới */
+.about-id-band { position: relative; }
+.about-id-band > * { position: relative; z-index: 1; }
+.about-id-band::after {
+  content: "";
+  position: absolute; right: 3vw; bottom: 12px;
+  width: clamp(190px, 21vw, 300px); height: clamp(172px, 19vw, 272px);
+  pointer-events: none; z-index: 0; opacity: .34;
+  background: url('/assets/school/lqddn-campus-statue.svg') center / contain no-repeat;
 }
 
 /* /the-cast/: Phượng đỏ rực góc phải trên + Hồ sen góc phải dưới trên nền hồng */
@@ -2646,27 +2659,70 @@ html[data-motion="lite"] .strip-dusk::after {
 .up-user-email { display: block; font-family: var(--font-mono); font-size: var(--fs-meta); color: var(--ink-soft); word-break: break-all; }
 .up-queue { display: grid; gap: 12px; margin: 16px 0; }
 .up-q-item {
-  display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 14px; align-items: center;
-  padding: 10px 12px; background: var(--paper-1); border: 1px solid rgba(42, 10, 14, .12);
+  display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 14px; align-items: start;
+  padding: 12px 14px; background: var(--paper-1); border: 1px solid rgba(42, 10, 14, .12);
 }
-.up-q-thumb { width: 88px; height: 68px; object-fit: cover; background: #140B0A; }
-.up-q-body { display: grid; gap: 6px; min-width: 0; }
+.up-q-item.is-done { border-color: rgba(45, 106, 79, .45); background: #F4FAF6; }
+.up-q-item.is-error { border-color: rgba(214, 40, 40, .5); background: #FFF5F5; }
+.up-q-thumb-box { position: relative; width: 96px; height: 72px; background: #140B0A; overflow: hidden; }
+.up-q-thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+.up-q-vbadge {
+  position: absolute; left: 4px; bottom: 4px; padding: 2px 5px;
+  background: rgba(20, 11, 10, .82); color: var(--paper-1);
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em;
+}
+.up-q-body { display: grid; gap: 7px; min-width: 0; }
 .up-q-meta { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .up-q-body input {
   width: 100%; padding: 8px 10px; border: 1px solid rgba(42, 10, 14, .22);
   background: #fff; color: var(--ink); font: inherit; font-size: .9rem;
 }
-.up-q-rm { justify-self: start; font-size: 13px; color: var(--wine); }
+.up-q-ctrls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.up-q-preset {
+  padding: 5px 8px; border: 1px solid rgba(42, 10, 14, .24); background: #fff;
+  color: var(--ink); font: inherit; font-size: .82rem; cursor: pointer;
+}
+.up-q-status { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); }
+.up-q-bar { height: 4px; background: rgba(143, 10, 27, .14); overflow: hidden; }
+.up-q-bar b { display: block; height: 100%; background: var(--wine); transition: width 120ms linear; }
+.up-q-rm { font-size: 13px; color: var(--wine); margin-left: auto; }
 .up-mine-sec { margin-top: 8px; }
 .up-mine-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .up-mine-card {
   margin: 0; background: var(--paper-2); border: 1px solid rgba(42, 10, 14, .12);
   overflow: hidden;
 }
-.up-mine-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #140B0A; }
+.up-mine-media { position: relative; aspect-ratio: 4 / 3; background: #140B0A; overflow: hidden; }
+.up-mine-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .up-mine-card figcaption { padding: 10px 12px; }
 .up-mine-card p { margin: 0 0 4px; font-size: .88rem; color: var(--ink); }
 .up-mine-card small { display: block; font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); }
+
+/* Hiển thị Video trong Album / Cuộn phim / Lightbox (thumbnail tách riêng, lazy player) */
+.vid-play-badge {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 54px; height: 54px; border-radius: 50%;
+  display: grid; place-items: center; padding-left: 4px;
+  background: rgba(143, 10, 27, .82); color: var(--paper-1);
+  border: 2px solid rgba(250, 244, 238, .9);
+  font-size: 20px; line-height: 1; pointer-events: none; z-index: 3;
+  box-shadow: 0 8px 20px rgba(20, 11, 10, .38);
+  transition: transform 200ms var(--ease-out), background 200ms var(--ease-out);
+}
+.pf-btn:hover .vid-play-badge, .photo-btn:hover .vid-play-badge {
+  transform: translate(-50%, -50%) scale(1.08);
+  background: rgba(214, 40, 40, .94);
+}
+.vid-dur-badge {
+  position: absolute; right: 8px; bottom: 8px; padding: 3px 7px;
+  background: rgba(20, 11, 10, .82); color: var(--paper-1);
+  font-family: var(--font-mono); font-size: 11px; letter-spacing: .05em;
+  pointer-events: none; z-index: 3;
+}
+.lb-video {
+  max-width: 100%; max-height: 78vh; width: auto; height: auto;
+  background: #0B0606; box-shadow: 0 18px 48px rgba(0, 0, 0, .55);
+}
 
 /* Cân đối màn hình rộng 1920x1080 cho các trang trong */
 @media (min-width: 1520px) {

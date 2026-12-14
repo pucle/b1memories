@@ -4,7 +4,8 @@ document.documentElement.classList.add('js');
 const API=(location.hostname==='127.0.0.1'||location.hostname==='localhost')?'':(window.API_BASE||'').replace(/\/$/,''),UPL=API+'/uploads/',CRED=API?'include':'same-origin';
 const memTok=()=>{try{return localStorage.getItem('mem-token')||''}catch(e){return ''}};
 const memHdr=()=>memTok()?{'X-Member-Token':memTok()}:{};
-const up=(f,p)=>{if(!f)return '';if(String(f).startsWith('/'))return f;return UPL+f+((p&&p.secret&&memTok())?'?t='+encodeURIComponent(memTok()):'')};
+const up=(f,p)=>{if(!f)return '';const s=String(f);if(s.startsWith('/')||/^https?:\/\//.test(s))return s;return UPL+s+((p&&p.secret&&memTok())?'?t='+encodeURIComponent(memTok()):'')};
+const fmtVidDur=sec=>{const s=Math.max(0,Math.round(Number(sec)||0));return s?(Math.floor(s/60)+':'+(s%60<10?'0':'')+(s%60)):'VIDEO'};
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a in e)e[a]=v;else e.setAttribute(a,v)}e.append(...k);return e};
 const safeUrl=u=>{const s=String(u||'').trim();if(!s)return '';if(s.startsWith('/')&&!s.startsWith('//'))return s;try{const p=new URL(s,location.origin);return(p.protocol==='http:'||p.protocol==='https:')?p.href:''}catch(e){return ''}};
@@ -542,8 +543,13 @@ function mkLb(){
 }
 function drawLb(){
   const p=LBl[LBi];
-  LB.st.replaceChildren(p.video?h('video',{src:up(p.video,p),poster:up(p.file,p),controls:true,playsInline:true,preload:'metadata'}):h('img',{src:up(p.file,p),alt:p.alt||p.title||''}));
-  const parts=[p.no?('Khung '+p.no):'',p.caption||p.title||'',stampOf(p),p.place||''].filter(Boolean);
+  if(p.video){
+    const vid=h('video',{className:'lb-video',src:up(p.video,p),poster:up(p.thumb||p.file,p),controls:true,playsInline:true,preload:'metadata'});
+    LB.st.replaceChildren(vid);
+  }else{
+    LB.st.replaceChildren(h('img',{src:up(p.file,p),alt:p.alt||p.title||''}));
+  }
+  const parts=[p.no?('Khung '+p.no):'',p.video?('Video'+(p.duration?' · '+fmtVidDur(p.duration):'')):'',p.caption||p.title||'',stampOf(p),p.place||''].filter(Boolean);
   LB.m.textContent=parts.join(' · ');
   LB.n.textContent=(LBi+1)+' / '+LBl.length;
 }
@@ -692,8 +698,9 @@ const PAGES={
     if(ex&&eg&&apiMem.length){
       ex.hidden=false;
       eg.replaceChildren(...apiMem.slice(0,8).map((p,i)=>h('figure',{className:'photo-box'},
-        h('button',{className:'photo-btn',type:'button','aria-label':p.title||'Xem ảnh',onclick:()=>openLb(all,CLASS_PHOTOS.length+i)},
-          h('img',{src:up(p.thumb||p.file,p),loading:'lazy',decoding:'async',alt:p.title||''})
+        h('button',{className:'photo-btn',type:'button','aria-label':p.title||(p.video?'Phát video':'Xem ảnh'),onclick:()=>openLb(all,CLASS_PHOTOS.length+i)},
+          h('img',{src:up(p.thumb||p.file,p),loading:'lazy',decoding:'async',alt:p.title||''}),
+          ...(p.video?[h('span',{className:'vid-play-badge','aria-hidden':'true'},'▶'),h('span',{className:'vid-dur-badge'},fmtVidDur(p.duration))]:[])
         )
       )));
     }
@@ -707,7 +714,8 @@ const PAGES={
       const thumbs=[...ph,...ph].map(p=>h('span',{className:'film-thumb'},h('img',{src:up(p.thumb||p.file,p),width:118,height:74,alt:'',decoding:'async'})));
       tk.replaceChildren(...thumbs);
     }
-    const cats=['Tất cả',...new Set(ph.map(p=>p.category||'Ảnh lớp'))];
+    const hasVid=ph.some(p=>!!p.video);
+    const cats=['Tất cả',...(hasVid?['Video']:[]),...new Set(ph.map(p=>p.category||'Ảnh lớp'))];
     let cur='Tất cả';
     // 1d: Giữ đúng tỉ lệ gốc từng ảnh (không stretch cắt người ở rìa)
     const SPANS=['pf-span-7','pf-span-5','pf-span-6','pf-span-6','pf-span-5','pf-span-7','pf-span-6','pf-span-6'];
@@ -718,7 +726,7 @@ const PAGES={
         chips.replaceChildren(...cats.map(c=>h('button',{className:'tab-pen',type:'button','aria-pressed':String(c===cur),onclick:()=>{cur=c;draw()}},c)));
         enhanceButtons(chips);
       }
-      const list=ph.filter(p=>cur==='Tất cả'||(p.category||'Ảnh lớp')===cur);
+      const list=ph.filter(p=>cur==='Tất cả'||(cur==='Video'?!!p.video:(p.category||'Ảnh lớp')===cur));
       const cnt=$('#count');
       if(cnt){if(list.length){cnt.hidden=false;cnt.textContent=list.length+' khung'}else{cnt.hidden=true;cnt.textContent=''}}
       const rolls=$('#rolls');if(!rolls)return;
@@ -728,9 +736,12 @@ const PAGES={
         const sub=p.caption||p.title||stampOf(p)||'';
         const li=h('li',{className:'pf-cell m-rise '+SPANS[idx%SPANS.length]});
         li.setAttribute('data-scroll-track','1');
-        const img=h('img',{src:up(idx<2?p.file:(p.thumb||p.file),p),alt:p.alt||('Ảnh lớp B1K40 — khung '+num),loading:idx<2?'eager':'lazy',decoding:'async'});
+        const img=h('img',{src:up(idx<2?(p.thumb||p.file):(p.thumb||p.file),p),alt:p.alt||((p.video?'Video':'Ảnh')+' lớp B1K40 — khung '+num),loading:idx<2?'eager':'lazy',decoding:'async'});
         img.style.setProperty('--focal',p.focal||'50% 48%');
         const wrap=h('span',{className:'pf-frame-wrap'},img,h('span',{className:'pf-dev-veil','aria-hidden':'true'}));
+        if(p.video){
+          wrap.append(h('span',{className:'vid-play-badge','aria-hidden':'true'},'▶'),h('span',{className:'vid-dur-badge'},fmtVidDur(p.duration)));
+        }
         if(p.w&&p.h)wrap.style.aspectRatio=p.w+' / '+p.h;
         // 1c (S4): Nét khoanh bút chì mỡ khép kín khi vào ~60% khung nhìn (--ep), bao đủ nhóm người trên 07 và 01
         if(p.circle&&rc<2){
@@ -741,7 +752,7 @@ const PAGES={
           cSvg.style.width=p.circle.width;cSvg.style.height=p.circle.height;
           wrap.append(cSvg);
         }
-        const btn=h('button',{className:'pf-btn',type:'button','data-cursor':'XEM','aria-label':'Xem khung '+num,onclick:()=>openLb(list,idx)},
+        const btn=h('button',{className:'pf-btn',type:'button','data-cursor':p.video?'PHÁT':'XEM','aria-label':(p.video?'Phát video khung ':'Xem khung ')+num,onclick:()=>openLb(list,idx)},
           wrap,
           h('span',{className:'pf-meta'},h('span',{},num),...(sub?[h('span',{},sub)]:[]))
         );

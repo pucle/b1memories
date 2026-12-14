@@ -1,0 +1,60 @@
+rules_version = '2';
+
+// Firebase Storage Security Rules — B1K40 Memories Archive
+// Cấu trúc lưu trữ:
+//   memories/photos/{year}/{fileName}
+//   memories/videos/{year}/{fileName}
+//   memories/thumbnails/{kind}/{fileName}
+//
+// Lưu ý dung lượng:
+//   - Gói Spark (miễn phí): 5 GB lưu trữ, 1 GB/ngày tải xuống.
+//   - Nhu cầu ~10 GB yêu cầu nâng cấp gói Blaze (trả theo mức sử dụng thực tế) và đặt budget alert.
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+    function isImage() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp|heic|heif)')
+             && request.resource.size <= 10 * 1024 * 1024;
+    }
+    function isVideo() {
+      return request.resource.contentType.matches('video/(mp4|webm|quicktime)')
+             && request.resource.size <= 200 * 1024 * 1024;
+    }
+    function isThumb() {
+      return request.resource.contentType.matches('image/(jpeg|png|webp)')
+             && request.resource.size <= 2 * 1024 * 1024;
+    }
+
+    // Ảnh gốc: chỉ tạo mới (không cho ghi đè hoặc xóa bởi người dùng thường)
+    match /memories/photos/{year}/{fileName} {
+      allow read: if true;
+      allow create: if isSignedIn() && isImage();
+      allow update, delete: if isAdmin();
+    }
+
+    // Video gốc / đã nén: chỉ tạo mới (không ghi đè, chỉ admin mới được xóa)
+    match /memories/videos/{year}/{fileName} {
+      allow read: if true;
+      allow create: if isSignedIn() && isVideo();
+      allow update, delete: if isAdmin();
+    }
+
+    // Thumbnail tách riêng cho ảnh và video
+    match /memories/thumbnails/{kind}/{fileName} {
+      allow read: if true;
+      allow create: if isSignedIn() && isThumb() && (kind == 'photos' || kind == 'videos');
+      allow update, delete: if isAdmin();
+    }
+
+    // Chặn mọi đường dẫn khác theo mặc định
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

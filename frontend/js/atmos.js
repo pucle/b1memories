@@ -136,16 +136,30 @@ function flashDust(forceKind){
 }
 
 // =========================================================================
-// 3. PHƯỢNG ĐỎ RƠI THƯA & ÁNH NẮNG CHIỀU (chỉ trên trang sáng, nhẹ DOM)
+// 3. PHƯỢNG ĐỎ RƠI ĐA LỚP (cánh lớn dễ nhận diện, nhiều biến thể + chiều sâu) & ÁNH NẮNG CHIỀU
 // =========================================================================
 const PETAL_NS='http://www.w3.org/2000/svg';
+const PETAL_PATHS=[
+  // Cánh phượng rộng uốn lượn tự nhiên
+  'M14 27 C13.2 21.5 9.2 17.6 5.2 13.4 C1.8 9.8 3.6 3.2 9.8 2.2 C13.8 1.5 17.8 4.0 19.6 7.8 C21.4 11.8 18.2 17.2 15.6 22.0 C14.9 23.6 14.3 25.4 14 27 Z',
+  // Cánh phượng thuôn nghiêng theo gió
+  'M12 26 C11 20 6.5 16 4.4 10.6 C2.8 6.4 6.2 2.4 11.4 3.0 C16.4 3.6 19.2 8.2 17.6 13.4 C16.2 17.8 13.6 21.4 12 26 Z',
+  // Cánh cờ phượng đầu tròn mềm
+  'M13 27 C11.8 22 7.4 17.2 5.6 11.6 C4.0 6.4 7.8 2.0 13.2 2.2 C18.6 2.4 21.8 7.0 19.8 12.6 C18.0 17.6 14.4 22.0 13 27 Z'
+];
 const PETAL_SPECS=[
-  {left:'7%', dur:'22s',delay:'-3s', sz:15,op:0.42,c:'#D93A3A'},
-  {left:'21%',dur:'26s',delay:'-11s',sz:12,op:0.34,c:'#EF5A55'},
-  {left:'74%',dur:'20s',delay:'-6s', sz:16,op:0.40,c:'#C92D34'},
-  {left:'86%',dur:'24s',delay:'-15s',sz:13,op:0.36,c:'#E24844'},
-  {left:'93%',dur:'28s',delay:'-19s',sz:11,op:0.30,c:'#D93A3A'},
-  {left:'44%',dur:'27s',delay:'-8s', sz:12,op:0.26,c:'#EF5A55'}
+  // Lớp tiền cảnh (lớn, sắc nét, chiều sâu gần mắt)
+  {left:'6%', dur:'21s',delay:'-2s', sz:25,op:0.62,c:'#D62828',p:0,fg:1},
+  {left:'88%',dur:'23s',delay:'-9s', sz:24,op:0.58,c:'#E6392E',p:2,fg:1},
+  {left:'76%',dur:'19s',delay:'-14s',sz:22,op:0.54,c:'#F25C3B',p:1,fg:1},
+  // Lớp trung cảnh
+  {left:'19%',dur:'25s',delay:'-6s', sz:19,op:0.46,c:'#C91D26',p:1,fg:0},
+  {left:'46%',dur:'27s',delay:'-17s',sz:18,op:0.38,c:'#E8432E',p:0,fg:0},
+  {left:'64%',dur:'24s',delay:'-4s', sz:20,op:0.44,c:'#D62828',p:2,fg:0},
+  // Lớp hậu cảnh (nhỏ, xa, chậm hơn)
+  {left:'31%',dur:'30s',delay:'-12s',sz:15,op:0.32,c:'#F77F00',p:1,fg:0},
+  {left:'94%',dur:'29s',delay:'-21s',sz:16,op:0.36,c:'#B51722',p:0,fg:0},
+  {left:'12%',dur:'32s',delay:'-18s',sz:14,op:0.30,c:'#F25C3B',p:2,fg:0}
 ];
 
 function mountSunlightAndPetals(){
@@ -157,21 +171,30 @@ function mountSunlightAndPetals(){
   if(!RM&&!D.querySelector('.fx-petals')){
     const wrap=mk('div','fx-petals');
     PETAL_SPECS.forEach((p,idx)=>{
-      const span=mk('span','fx-petal p-'+(idx+1));
+      const span=mk('span','fx-petal p-'+(idx+1)+(p.fg?' is-fg':''));
       span.style.left=p.left;
       span.style.setProperty('--p-dur',p.dur);
       span.style.setProperty('--p-delay',p.delay);
       span.style.setProperty('--p-op',String(p.op));
       const svg=D.createElementNS(PETAL_NS,'svg');
-      svg.setAttribute('viewBox','0 0 24 24');
+      svg.setAttribute('viewBox','0 0 26 28');
       svg.setAttribute('width',String(p.sz));
-      svg.setAttribute('height',String(p.sz));
+      svg.setAttribute('height',String(Math.round(p.sz*1.08)));
       svg.setAttribute('aria-hidden','true');
       const path=D.createElementNS(PETAL_NS,'path');
-      // Dáng cánh hoa phượng thuôn cong tự nhiên (cuống mảnh, đầu tròn hơi lượn)
-      path.setAttribute('d','M12 22 C11.6 18 9 14.5 6.5 11.2 C4.2 8.2 5.4 3.4 9.6 2.6 C12.4 2.1 15.2 3.8 16.4 6.5 C17.8 9.6 15.6 13.8 13.4 17.6 C12.8 18.8 12.3 20.4 12 22 Z');
+      path.setAttribute('d',PETAL_PATHS[p.p%PETAL_PATHS.length]);
       path.setAttribute('fill',p.c);
       svg.append(path);
+      // Gân cánh phượng vàng nắng tinh tế trên cánh tiền cảnh
+      if(p.fg){
+        const vein=D.createElementNS(PETAL_NS,'path');
+        vein.setAttribute('d','M13 24 Q12.5 15 11.5 7');
+        vein.setAttribute('stroke','#FFE29A');
+        vein.setAttribute('stroke-width','0.9');
+        vein.setAttribute('stroke-opacity','0.55');
+        vein.setAttribute('fill','none');
+        svg.append(vein);
+      }
       span.append(svg);
       wrap.append(span);
     });

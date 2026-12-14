@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 380" fill="none" role="img" aria-label="Tượng cụ Lê Quý Đôn và sân trường xanh nắng">
+  <defs>
+    <radialGradient id="cs-sun" cx="50%" cy="28%" r="48%">
+      <stop offset="0%" stop-color="#FFF2B8" stop-opacity="0.88"/>
+      <stop offset="55%" stop-color="#FCBF49" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#FCBF49" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cs-green1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#52B788"/>
+      <stop offset="100%" stop-color="#1B4332"/>
+    </linearGradient>
+    <linearGradient id="cs-stone" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FAF4EE"/>
+      <stop offset="100%" stop-color="#DDD2C6"/>
+    </linearGradient>
+    <linearGradient id="cs-base" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#6B7278"/>
+      <stop offset="100%" stop-color="#454B50"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Nắng vàng sau tán cây sân trường -->
+  <ellipse cx="210" cy="138" rx="176" ry="118" fill="url(#cs-sun)"/>
+
+  <!-- Tán cây xanh rợp bóng phía sau tượng -->
+  <g fill="url(#cs-green1)">
+    <circle cx="114" cy="146" r="74" opacity="0.9"/>
+    <circle cx="308" cy="138" r="80" opacity="0.88"/>
+    <circle cx="212" cy="108" r="68" opacity="0.72"/>
+    <circle cx="72" cy="212" r="54" fill="#2D6A4F" opacity="0.92"/>
+    <circle cx="344" cy="208" r="58" fill="#2D6A4F" opacity="0.9"/>
+  </g>
+  <!-- Điểm hoa phượng đỏ trên tán -->
+  <g>
+    <circle cx="148" cy="106" r="11" fill="#D62828" opacity="0.86"/>
+    <circle cx="164" cy="116" r="8" fill="#F25C3B" opacity="0.85"/>
+    <circle cx="282" cy="102" r="10" fill="#E6392E" opacity="0.84"/>
+  </g>
+
+  <!-- Tượng đá trắng cụ Lê Quý Đôn cầm sách -->
+  <g>
+    <!-- Bệ đá xám + bảng đồng vàng -->
+    <rect x="148" y="256" width="124" height="72" rx="2" fill="url(#cs-base)"/>
+    <rect x="178" y="276" width="64" height="28" rx="2" fill="#C99A49"/>
+    <line x1="188" y1="286" x2="232" y2="286" stroke="#FAF4EE" stroke-width="1.8" opacity="0.85"/>
+    <line x1="194" y1="294" x2="226" y2="294" stroke="#FAF4EE" stroke-width="1.4" opacity="0.7"/>
+    <!-- Thân tượng đá trắng -->
+    <path d="M168 256 L178 166 C180 144 192 132 210 132 C228 132 240 144 242 166 L250 256 Z" fill="url(#cs-stone)"/>
+    <!-- Đầu & mũ cánh chuồn thanh thoát -->
+    <ellipse cx="210" cy="112" rx="14" ry="17" fill="#FAF4EE"/>
+    <path d="M196 102 C200 92 220 92 224 102 Z" fill="#EAE0D5"/>
+    <!-- Tay đặt trên cuốn sách -->
+    <rect x="206" y="168" width="28" height="16" rx="2" fill="#E6D5C3" stroke="#B8A38F" stroke-width="1.2"/>
+  </g>
+
+  <!-- Ghế đá sân trường & thảm cỏ hoa nhỏ hai bên -->
+  <g>
+    <rect x="44" y="302" width="76" height="12" rx="3" fill="#EAE0D5"/>
+    <rect x="54" y="314" width="10" height="16" fill="#C7B9AA"/>
+    <rect x="100" y="314" width="10" height="16" fill="#C7B9AA"/>
+    <ellipse cx="210" cy="336" rx="176" ry="14" fill="#40916C" opacity="0.48"/>
+    <circle cx="118" cy="328" r="5" fill="#D62828"/>
+    <circle cx="132" cy="332" r="4" fill="#FCBF49"/>
+    <circle cx="296" cy="326" r="5" fill="#F25C3B"/>
+    <circle cx="312" cy="331" r="4" fill="#FCBF49"/>
+  </g>
+</svg>

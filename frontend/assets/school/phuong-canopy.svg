@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 340" fill="none" role="img" aria-label="Tán cây phượng đỏ rực sân trường Lê Quý Đôn">
+  <defs>
+    <radialGradient id="pc-sun" cx="52%" cy="34%" r="52%">
+      <stop offset="0%" stop-color="#FFF2B8" stop-opacity="0.72"/>
+      <stop offset="50%" stop-color="#FCBF49" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FCBF49" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="pc-red1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8F0A1B"/>
+      <stop offset="52%" stop-color="#D62828"/>
+      <stop offset="100%" stop-color="#F25C3B"/>
+    </linearGradient>
+    <linearGradient id="pc-red2" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#C91D26"/>
+      <stop offset="58%" stop-color="#E8432E"/>
+      <stop offset="100%" stop-color="#F77F00"/>
+    </linearGradient>
+    <linearGradient id="pc-green" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#40916C"/>
+      <stop offset="100%" stop-color="#1B4332"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Ánh nắng vàng xuyên qua tán phượng -->
+  <ellipse cx="364" cy="126" rx="310" ry="136" fill="url(#pc-sun)"/>
+
+  <!-- Tán lá kép xanh đậm phía sau -->
+  <g fill="url(#pc-green)" opacity="0.88">
+    <ellipse cx="148" cy="124" rx="112" ry="48" transform="rotate(-10 148 124)"/>
+    <ellipse cx="328" cy="96" rx="146" ry="56" transform="rotate(-4 328 96)"/>
+    <ellipse cx="526" cy="116" rx="134" ry="52" transform="rotate(8 526 116)"/>
+    <ellipse cx="242" cy="162" rx="92" ry="36" transform="rotate(6 242 162)" fill="#2D6A4F"/>
+    <ellipse cx="458" cy="164" rx="104" ry="38" transform="rotate(-6 458 164)" fill="#2D6A4F"/>
+  </g>
+
+  <!-- Cành gỗ vươn ngang rộng -->
+  <path d="M12 224 C138 176 266 138 416 124 C528 114 622 126 708 154" stroke="#4A221B" stroke-width="9" stroke-linecap="round"/>
+  <path d="M214 156 C272 114 334 86 412 66" stroke="#5E2D22" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M432 122 C494 156 548 184 612 214" stroke="#5E2D22" stroke-width="4.5" stroke-linecap="round"/>
+
+  <!-- Các cụm hoa phượng đỏ rực đa tầng (đỏ rượu, đỏ son, cam rực, vàng nắng) -->
+  <g>
+    <!-- Cụm 1 (trái) -->
+    <circle cx="118" cy="126" r="34" fill="url(#pc-red1)"/>
+    <circle cx="156" cy="108" r="28" fill="url(#pc-red2)"/>
+    <circle cx="92" cy="154" r="24" fill="#E6392E"/>
+    <circle cx="136" cy="148" r="18" fill="#F77F00" opacity="0.9"/>
+    <circle cx="144" cy="118" r="10" fill="#FCBF49"/>
+
+    <!-- Cụm 2 (trung tâm lớn nhất) -->
+    <circle cx="298" cy="96" r="42" fill="url(#pc-red1)"/>
+    <circle cx="348" cy="84" r="36" fill="url(#pc-red2)"/>
+    <circle cx="256" cy="126" r="30" fill="#D62828"/>
+    <circle cx="326" cy="128" r="26" fill="#F25C3B"/>
+    <circle cx="384" cy="108" r="24" fill="#F77F00"/>
+    <circle cx="318" cy="94" r="13" fill="#FFE29A" opacity="0.9"/>
+    <circle cx="356" cy="104" r="9" fill="#FCBF49"/>
+
+    <!-- Cụm 3 (phải) -->
+    <circle cx="498" cy="106" r="38" fill="url(#pc-red1)"/>
+    <circle cx="548" cy="118" r="32" fill="url(#pc-red2)"/>
+    <circle cx="462" cy="136" r="24" fill="#E6392E"/>
+    <circle cx="584" cy="142" r="24" fill="#F25C3B"/>
+    <circle cx="524" cy="110" r="11" fill="#FCBF49"/>
+
+    <!-- Cụm 4 (rìa phải vươn xa) -->
+    <circle cx="644" cy="148" r="26" fill="url(#pc-red2)"/>
+    <circle cx="614" cy="172" r="19" fill="#D62828"/>
+    <circle cx="654" cy="156" r="8" fill="#FFE29A"/>
+  </g>
+
+  <!-- Những bông hoa 5 cánh nổi bật lớp trước -->
+  <g transform="translate(210 186) scale(0.55) rotate(-18)">
+    <path d="M0 0 C-18 -26 -54 -36 -60 -12 C-64 6 -34 18 -6 6 Z" fill="#D62828"/>
+    <path d="M0 0 C22 -24 58 -32 62 -6 C64 12 34 22 6 6 Z" fill="#F25C3B"/>
+    <path d="M0 0 C24 14 48 46 28 62 C12 72 -6 44 -4 8 Z" fill="#B51722"/>
+    <path d="M0 0 C-22 16 -46 48 -24 62 C-8 70 8 42 4 8 Z" fill="#E6392E"/>
+    <path d="M0 -4 C-18 -28 -26 -66 0 -74 C26 -66 18 -28 0 -4 Z" fill="#FCBF49"/>
+    <circle cx="0" cy="0" r="5" fill="#8F0A1B"/>
+  </g>
+  <g transform="translate(428 176) scale(0.50) rotate(14)">
+    <path d="M0 0 C-18 -26 -54 -36 -60 -12 C-64 6 -34 18 -6 6 Z" fill="#E6392E"/>
+    <path d="M0 0 C22 -24 58 -32 62 -6 C64 12 34 22 6 6 Z" fill="#D62828"/>
+    <path d="M0 0 C24 14 48 46 28 62 C12 72 -6 44 -4 8 Z" fill="#F25C3B"/>
+    <path d="M0 0 C-22 16 -46 48 -24 62 C-8 70 8 42 4 8 Z" fill="#B51722"/>
+    <path d="M0 -4 C-18 -28 -26 -66 0 -74 C26 -66 18 -28 0 -4 Z" fill="#FFE29A"/>
+    <circle cx="0" cy="0" r="5" fill="#8F0A1B"/>
+  </g>
+
+  <!-- Cánh phượng lớn rơi lả tả bên dưới tán -->
+  <path d="M166 254 C150 246 142 228 158 220 C174 214 188 236 174 252 Z" fill="url(#pc-red2)" opacity="0.92"/>
+  <path d="M356 276 C342 268 338 250 354 244 C368 240 380 260 366 276 Z" fill="url(#pc-red1)" opacity="0.88"/>
+  <path d="M512 262 C498 254 494 238 508 232 C522 228 532 248 520 262 Z" fill="#F25C3B" opacity="0.86"/>
+  <path d="M276 308 C266 302 262 288 274 284 C286 280 294 296 282 308 Z" fill="#E6392E" opacity="0.8"/>
+</svg>

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 360" fill="none" role="img" aria-label="Hành lang rợp bóng dây leo và nắng chiều trường Lê Quý Đôn">
+  <defs>
+    <linearGradient id="cr-sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFF2C2"/>
+      <stop offset="55%" stop-color="#F7C97E"/>
+      <stop offset="100%" stop-color="#E89A63"/>
+    </linearGradient>
+    <linearGradient id="cr-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#D9B694"/>
+      <stop offset="100%" stop-color="#F5E6D3"/>
+    </linearGradient>
+    <linearGradient id="cr-pillar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F5DFB8"/>
+      <stop offset="100%" stop-color="#D4AF7A"/>
+    </linearGradient>
+    <linearGradient id="cr-vine" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#40916C"/>
+      <stop offset="100%" stop-color="#1B4332"/>
+    </linearGradient>
+    <linearGradient id="cr-beam" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF5D6" stop-opacity="0.78"/>
+      <stop offset="100%" stop-color="#FCBF49" stop-opacity="0.08"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Nền nắng chiều cuối hành lang -->
+  <rect x="20" y="16" width="520" height="328" rx="4" fill="url(#cr-sky)"/>
+
+  <!-- Trần hành lang phối cảnh sâu -->
+  <polygon points="20,16 540,16 356,122 204,122" fill="#E6D2B5"/>
+  <!-- Sàn hành lang phối cảnh -->
+  <polygon points="20,344 540,344 356,232 204,232" fill="url(#cr-floor)"/>
+
+  <!-- Vệt nắng chiều xiên qua lan can rọi lên nền hành lang (đặc trưng ảnh thật!) -->
+  <g fill="url(#cr-beam)">
+    <polygon points="220,248 338,248 390,278 184,278"/>
+    <polygon points="170,290 404,290 462,326 118,326"/>
+    <polygon points="366,120 486,40 310,336 226,336" opacity="0.52"/>
+  </g>
+
+  <!-- Khung cửa cuối hành lang -->
+  <rect x="204" y="122" width="152" height="110" fill="#5A3324" opacity="0.22"/>
+  <rect x="242" y="156" width="76" height="76" fill="#FFE6A3" opacity="0.72"/>
+  <rect x="246" y="140" width="68" height="10" rx="2" fill="#2D6E96" opacity="0.85"/>
+
+  <!-- Dãy cột hành lang bên trái -->
+  <g fill="url(#cr-pillar)">
+    <rect x="44" y="28" width="32" height="312"/>
+    <rect x="114" y="64" width="24" height="236"/>
+    <rect x="164" y="92" width="18" height="176"/>
+  </g>
+  <!-- Dãy cột hành lang bên phải -->
+  <g fill="url(#cr-pillar)">
+    <rect x="484" y="28" width="32" height="312"/>
+    <rect x="422" y="64" width="24" height="236"/>
+    <rect x="378" y="92" width="18" height="176"/>
+  </g>
+
+  <!-- Lan can thép ngang hai bên hành lang -->
+  <g stroke="#7A8E96" stroke-width="2.6" opacity="0.85">
+    <line x1="20" y1="248" x2="204" y2="204"/>
+    <line x1="20" y1="274" x2="204" y2="214"/>
+    <line x1="20" y1="300" x2="204" y2="224"/>
+    <line x1="540" y1="248" x2="356" y2="204"/>
+    <line x1="540" y1="274" x2="356" y2="214"/>
+    <line x1="540" y1="300" x2="356" y2="224"/>
+  </g>
+
+  <!-- Dây leo xanh rủ dày bên hành lang phải (ảnh "Xưa: hành lang rợp bóng dây leo") -->
+  <g fill="url(#cr-vine)">
+    <path d="M540 16 L360 16 C352 78 368 128 386 154 C402 178 418 148 432 182 C448 216 476 198 498 228 C516 250 532 232 540 218 Z" opacity="0.92"/>
+    <ellipse cx="404" cy="158" rx="14" ry="22" transform="rotate(-12 404 158)" fill="#52B788"/>
+    <ellipse cx="456" cy="186" rx="16" ry="26" transform="rotate(8 456 186)" fill="#2D6A4F"/>
+    <ellipse cx="508" cy="210" rx="18" ry="28" transform="rotate(-8 508 210)" fill="#40916C"/>
+  </g>
+  <!-- Dây leo mảnh buông rủ + điểm hoa đỏ bên trái -->
+  <g stroke="#2D6A4F" stroke-width="1.6" fill="none" opacity="0.75">
+    <path d="M442 156 Q448 202 440 242"/>
+    <path d="M474 178 Q466 226 476 264"/>
+    <path d="M512 198 Q520 244 510 278"/>
+  </g>
+  <g>
+    <circle cx="88" cy="152" r="7" fill="#D62828" opacity="0.88"/>
+    <circle cx="100" cy="164" r="5.5" fill="#F25C3B" opacity="0.85"/>
+    <circle cx="82" cy="176" r="5" fill="#FCBF49" opacity="0.85"/>
+  </g>
+</svg>

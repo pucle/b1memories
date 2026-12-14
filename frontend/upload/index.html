@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gửi ảnh tự do — B1K40</title>
-<meta name="description" content="Gửi ảnh tự do vào kho lưu trữ B1K40 — B1asting Elements. Đăng nhập bằng tài khoản Google để gửi ảnh và chú thích.">
+<title>Gửi ảnh &amp; video tự do — B1K40</title>
+<meta name="description" content="Gửi ảnh và video kỷ niệm vào kho lưu trữ B1K40 — B1asting Elements. Đăng nhập bằng Google, hỗ trợ nén video và tải lên tiếp tục khi mất mạng.">
 <link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
@@ -18,16 +18,16 @@
   <section class="up-shell" data-surface="paper-upload" data-opening="paper-upload-split" data-tone="morning" data-wm-tone="paper">
     <header class="up-head">
       <p class="about-kicker">B1K40 · B1asting Elements</p>
-      <h1 class="ed-mega m-mask"><span>Gửi ảnh</span></h1>
-      <p class="ed-outline">KHO ẢNH TỰ DO</p>
-      <p class="up-lead">Gửi ảnh kỷ niệm kèm chú thích (nếu có) vào kho dữ liệu chung để quản trị viên chọn lọc và sử dụng cho kỷ yếu.</p>
+      <h1 class="ed-mega m-mask"><span>Gửi ảnh &amp; video</span></h1>
+      <p class="ed-outline">KHO KÝ ỨC TỰ DO</p>
+      <p class="up-lead">Gửi ảnh (JPG, PNG, WebP) và video (MP4, MOV, WebM) kèm chú thích vào kho lưu trữ chung để quản trị viên duyệt và sử dụng cho kỷ yếu.</p>
     </header>
 
     <div class="up-main">
       <!-- Bước 1: Yêu cầu đăng nhập bằng Google -->
       <div class="up-card up-gate" id="up-gate">
         <h2 class="lt-form-h">Đăng nhập bằng Google</h2>
-        <p class="up-note">Ai cũng có thể gửi ảnh mà không cần mã lớp — chỉ cần xác nhận bằng tài khoản Google của bạn.</p>
+        <p class="up-note">Ai cũng có thể gửi ảnh và video mà không cần mã lớp — chỉ cần xác nhận bằng tài khoản Google của bạn.</p>
         <div class="up-gbtn-wrap" id="up-gbtn"></div>
         <p class="up-warn" id="up-no-cid" hidden>
           Quản trị viên chưa cấu hình <strong>Google Client ID</strong>. Vào <a class="link-pen" href="/admin/#/settings">Quản trị → Cài đặt</a> để dán Google Client ID và kích hoạt đăng nhập Google.
@@ -35,7 +35,7 @@
         <p class="msg" id="up-auth-msg" role="status" aria-live="polite"></p>
       </div>
 
-      <!-- Bước 2: Khu vực gửi ảnh sau khi đã đăng nhập Google -->
+      <!-- Bước 2: Khu vực gửi ảnh & video sau khi đăng nhập Google -->
       <div class="up-workspace" id="up-workspace" hidden>
         <div class="up-user-bar">
           <div class="up-user-info">
@@ -49,13 +49,13 @@
         </div>
 
         <form class="raw-form up-card" id="up-form">
-          <h2 class="lt-form-h">Tải ảnh lên kho</h2>
+          <h2 class="lt-form-h">Tải ảnh &amp; video lên kho</h2>
           <div class="ctb-file-wrap">
-            <span class="ctb-file-lbl">Chọn một hoặc nhiều ảnh (JPG, PNG, WebP · tối đa 6 MB/ảnh)</span>
-            <input id="up-file" class="sr-only" name="file" type="file" accept="image/jpeg,image/png,image/webp" multiple>
-            <div class="ctb-drop" id="up-drop" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả ảnh">
-              <strong id="up-drop-title">Bấm để chọn ảnh hoặc kéo thả vào đây</strong>
-              <span id="up-drop-sub">Có thể chọn nhiều ảnh cùng lúc · hỗ trợ JPG, PNG, WebP (≤ 6 MB)</span>
+            <span class="ctb-file-lbl">Ảnh (JPG, PNG, WebP ≤ 6 MB) · Video (MP4, MOV, WebM ≤ 50 MB, hỗ trợ nén trước khi gửi)</span>
+            <input id="up-file" class="sr-only" name="file" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" multiple>
+            <div class="ctb-drop" id="up-drop" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả ảnh và video">
+              <strong id="up-drop-title">Bấm để chọn ảnh / video hoặc kéo thả vào đây</strong>
+              <span id="up-drop-sub">Hỗ trợ chọn nhiều ảnh và video cùng lúc · tự động tạo thumbnail riêng cho video</span>
             </div>
           </div>
 
@@ -63,13 +63,14 @@
 
           <div class="ctb-prog" id="up-prog" hidden><b id="up-prog-bar"></b></div>
           <div class="gb-form-act">
-            <button class="btn-ink" id="up-submit" type="submit" disabled>Gửi ảnh vào kho</button>
+            <button class="btn-ink" id="up-submit" type="submit" disabled>Gửi vào kho</button>
+            <button class="link-pen" id="up-retry" type="button" hidden>Thử lại mục lỗi</button>
             <span class="msg" id="up-msg" role="status" aria-live="polite"></span>
           </div>
         </form>
 
-        <section class="up-mine-sec" id="up-mine-sec" hidden aria-label="Ảnh bạn đã gửi">
-          <h2 class="lt-form-h">Ảnh bạn đã gửi</h2>
+        <section class="up-mine-sec" id="up-mine-sec" hidden aria-label="Tệp bạn đã gửi">
+          <h2 class="lt-form-h">Tệp bạn đã gửi</h2>
           <div class="up-mine-grid" id="up-mine-grid"></div>
         </section>
       </div>
@@ -77,7 +78,7 @@
   </section>
 
   <section class="yb-colophon" data-surface="pink-upload" data-tone="golden" data-wm-tone="paper">
-    <p class="ed-inline-meta">Ảnh gửi lên được lưu trực tiếp vào cơ sở dữ liệu để quản trị viên xem, duyệt và sử dụng cho các trang kỷ yếu.</p>
+    <p class="ed-inline-meta">Ảnh và video gửi lên được tách thumbnail riêng và lưu an toàn trong kho dữ liệu để quản trị viên duyệt, đăng lên kỷ yếu.</p>
   </section>
 </main>
 <script src="/config.js"></script>

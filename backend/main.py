@@ -71,7 +71,10 @@ def check_pw(p, stored):
 
 MIGRATIONS = (("members", "photo TEXT"), ("members", "intro TEXT"), ("members", "fun TEXT"), ("memories", "caption TEXT"), ("memories", "chapter_id INTEGER"),
               ("memories", "taken TEXT"), ("memories", "place TEXT"), ("memories", "featured INTEGER DEFAULT 0"), ("memories", "ord INTEGER DEFAULT 0"),
-              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"), ("submissions", "proposed_placements TEXT DEFAULT ''"), ("submissions", "uploader_email TEXT DEFAULT ''"))
+              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("memories", "duration REAL DEFAULT 0"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"),
+              ("submissions", "proposed_placements TEXT DEFAULT ''"), ("submissions", "uploader_email TEXT DEFAULT ''"),
+              ("submissions", "video TEXT DEFAULT ''"), ("submissions", "duration REAL DEFAULT 0"),
+              ("submissions", "storage_url TEXT DEFAULT ''"), ("submissions", "thumb_url TEXT DEFAULT ''"), ("submissions", "media_hash TEXT DEFAULT ''"))
 
 def init_schema():
     if PG:
@@ -373,9 +376,19 @@ def del_chapter(i: int, _=Depends(admin)):
 def assign_chapter(i: int, b: dict, _=Depends(admin)):
     cid = int(b.get("chapter_id") or 0); q("UPDATE memories SET chapter_id=? WHERE id=?", (cid or None, i)); return {"ok": True}
 
-CT.update({".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".webm": "video/webm"})
+CT.update({".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"})
 MAX_AUDIO = 12 * 1024 * 1024
 MAX_VIDEO = 15 * 1024 * 1024
+MAX_VIDEO_OPEN = 50 * 1024 * 1024
+
+def _video_ext(d, filename=""):
+    if len(d) >= 12 and d[4:8] == b"ftyp":
+        if b"qt  " in d[8:16] or (filename or "").lower().endswith(".mov"):
+            return ".mov"
+        return ".mp4"
+    if len(d) >= 4 and d[:4] == b"\x1a\x45\xdf\xa3":
+        return ".webm"
+    return None
 
 def audio_ext(d):
     if d[:3] == b"ID3" or d[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"): return ".mp3"
@@ -606,7 +619,7 @@ def admin_stats(_=Depends(admin)):
 
 def _refs():
     r = {}
-    for t, cols in (("memories", ("file", "video", "thumb")), ("members", ("photo",)), ("tracks", ("audio", "cover")), ("submissions", ("file", "thumb"))):
+    for t, cols in (("memories", ("file", "video", "thumb")), ("members", ("photo",)), ("tracks", ("audio", "cover")), ("submissions", ("file", "thumb", "video"))):
         for row in q(f"SELECT {','.join(cols)} FROM {t}"):
             for c in cols:
                 if row.get(c): r.setdefault(row[c], []).append(t)
@@ -861,16 +874,147 @@ async def open_upload(request: Request, caption: str = Form("", max_length=300),
     row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
     return {"ok": True, "id": row["id"] if row else None, "file": f, "thumb": th, "caption": caption.strip(), "created": now}
 
+# Bộ đệm phiên upload phân mảnh (resumable) cho video/ảnh lớn
+_CHUNK_DIR = Path(tempfile.gettempdir()) / "b1k40_chunks"
+_CHUNK_DIR.mkdir(parents=True, exist_ok=True)
+_CHUNK_SESSIONS = {}  # upload_id -> {email, kind, filename, total_size, media_hash, path, created}
+
+class ChunkInit(BaseModel):
+    kind: str = Field("photo", pattern="^(photo|video)$")
+    filename: str = Field("", max_length=160)
+    total_size: int = Field(..., ge=1, le=MAX_VIDEO_OPEN)
+    media_hash: str = Field("", max_length=128)
+
+class FirebaseMediaReg(BaseModel):
+    kind: str = Field("photo", pattern="^(photo|video)$")
+    storage_url: str = Field(..., min_length=10, max_length=1000)
+    thumb_url: str = Field("", max_length=1000)
+    caption: str = Field("", max_length=300)
+    duration: float = Field(0.0, ge=0.0, le=7200.0)
+    media_hash: str = Field("", max_length=128)
+
+def _gc_chunks():
+    now = time.time()
+    for uid, meta in list(_CHUNK_SESSIONS.items()):
+        if now - meta["created"] > 3600:
+            try: Path(meta["path"]).unlink(missing_ok=True)
+            except Exception: pass
+            _CHUNK_SESSIONS.pop(uid, None)
+
+@app.post("/api/open-upload/init")
+def open_upload_init(b: ChunkInit, request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google để gửi tệp.")
+    limit("openup_init:" + u["email"], 40, 3600)
+    _gc_chunks()
+    if b.kind == "photo" and b.total_size > MAX_UPLOAD:
+        raise HTTPException(413, "Ảnh tối đa 6 MB.")
+    if b.kind == "video" and b.total_size > MAX_VIDEO_OPEN:
+        raise HTTPException(413, "Video gửi trực tiếp tối đa 50 MB (hãy bật nén video hoặc dùng Firebase Storage).")
+    if b.media_hash:
+        dup = q("SELECT id FROM submissions WHERE uploader_email=? AND media_hash=? AND status='pending'", (u["email"], b.media_hash), one=True)
+        if dup:
+            return {"duplicate": True, "id": dup["id"], "detail": "Tệp này đã được bạn gửi trước đó."}
+    uid = uuid.uuid4().hex
+    p = _CHUNK_DIR / (uid + ".part")
+    p.write_bytes(b"")
+    _CHUNK_SESSIONS[uid] = {
+        "email": u["email"], "kind": b.kind, "filename": b.filename,
+        "total_size": b.total_size, "media_hash": b.media_hash, "path": str(p), "created": time.time(),
+    }
+    return {"ok": True, "upload_id": uid, "chunk_size": 2 * 1024 * 1024}
+
+@app.post("/api/open-upload/chunk")
+async def open_upload_chunk(request: Request, upload_id: str = Form(..., max_length=64), offset: int = Form(0, ge=0),
+                            chunk: UploadFile = File(...)):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google.")
+    meta = _CHUNK_SESSIONS.get(upload_id)
+    if not meta or meta["email"] != u["email"]:
+        raise HTTPException(404, "Phiên tải lên không tồn tại hoặc đã hết hạn.")
+    data = await chunk.read(3 * 1024 * 1024)
+    if offset + len(data) > meta["total_size"] + 1024:
+        raise HTTPException(413, "Dữ liệu vượt quá kích thước đã khai báo.")
+    with open(meta["path"], "r+b") as fh:
+        fh.seek(offset)
+        fh.write(data)
+    meta["created"] = time.time()
+    return {"ok": True, "received": offset + len(data)}
+
+@app.post("/api/open-upload/complete")
+async def open_upload_complete(request: Request, upload_id: str = Form(..., max_length=64),
+                               caption: str = Form("", max_length=300), duration: float = Form(0.0),
+                               thumb: UploadFile | None = File(None)):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google.")
+    meta = _CHUNK_SESSIONS.pop(upload_id, None)
+    if not meta or meta["email"] != u["email"]:
+        raise HTTPException(404, "Phiên tải lên không tồn tại hoặc đã hết hạn.")
+    p = Path(meta["path"])
+    try:
+        raw = p.read_bytes()
+    finally:
+        p.unlink(missing_ok=True)
+    kind = meta["kind"]
+    th = None
+    if thumb and thumb.filename:
+        tb = await thumb.read(1024 * 1024 + 1); te = _img_ext(tb)
+        if te and len(tb) <= 1024 * 1024:
+            th = save_file(tb, te, 1)
+    f = v = ""
+    if kind == "video":
+        if len(raw) > MAX_VIDEO_OPEN:
+            raise HTTPException(413, "Video tối đa 50 MB.")
+        ve = _video_ext(raw, meta["filename"])
+        if not ve:
+            raise HTTPException(400, "Chỉ nhận video MP4, MOV hoặc WebM.")
+        v = save_file(raw, ve, 1)
+        f = th or ""
+    else:
+        if len(raw) > MAX_UPLOAD:
+            raise HTTPException(413, "Ảnh tối đa 6 MB.")
+        ie = _img_ext(raw)
+        if not ie:
+            raise HTTPException(400, "Chỉ nhận ảnh JPG, PNG hoặc WebP.")
+        f = save_file(raw, ie, 1)
+    now = time.time()
+    dur = max(0.0, min(7200.0, float(duration or 0.0)))
+    q("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,video,duration,created,status,proposed_placements,uploader_email,media_hash) VALUES(?,?,'',?,NULL,'',?,?,?,?,?,'pending','[]',?,?)",
+      (kind, u["name"], caption.strip(), f, th, v, dur, now, u["email"], meta["media_hash"]))
+    row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
+    return {"ok": True, "id": row["id"] if row else None, "kind": kind, "file": f, "thumb": th, "video": v, "duration": dur, "caption": caption.strip(), "created": now}
+
+@app.post("/api/open-upload/register")
+def open_upload_register(b: FirebaseMediaReg, request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google để lưu tệp.")
+    limit("openup_reg:" + u["email"], 40, 3600)
+    if not b.storage_url.startswith("https://"):
+        raise HTTPException(400, "Đường dẫn lưu trữ không hợp lệ.")
+    if b.media_hash:
+        dup = q("SELECT id FROM submissions WHERE uploader_email=? AND media_hash=? AND status='pending'", (u["email"], b.media_hash), one=True)
+        if dup:
+            return {"duplicate": True, "id": dup["id"]}
+    now = time.time()
+    q("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,video,duration,storage_url,thumb_url,created,status,proposed_placements,uploader_email,media_hash) VALUES(?,?,'',?,NULL,'','','','',?,?,?,?,?,'pending','[]',?,?)",
+      (b.kind, u["name"], b.caption.strip(), b.duration, b.storage_url, b.thumb_url, now, u["email"], b.media_hash))
+    row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
+    return {"ok": True, "id": row["id"] if row else None, "kind": b.kind, "storage_url": b.storage_url, "thumb_url": b.thumb_url, "duration": b.duration, "caption": b.caption.strip(), "created": now}
+
 @app.get("/api/open-upload/mine")
 def open_upload_mine(request: Request):
     u = _google_user(request)
     if not u:
         raise HTTPException(401, "Cần đăng nhập Google.")
-    return q("SELECT id,caption,file,thumb,created,status FROM submissions WHERE uploader_email=? AND kind='photo' ORDER BY id DESC LIMIT 40", (u["email"],))
+    return q("SELECT id,kind,caption,file,thumb,video,duration,storage_url,thumb_url,created,status FROM submissions WHERE uploader_email=? AND kind IN ('photo','video') ORDER BY id DESC LIMIT 40", (u["email"],))
 
 @app.get("/api/admin/submissions")
 def admin_subs(_=Depends(admin)):
-    rows = q("SELECT id,kind,name,title,caption,year,text,file,thumb,created,proposed_placements,uploader_email FROM submissions WHERE status='pending' ORDER BY id")
+    rows = q("SELECT id,kind,name,title,caption,year,text,file,thumb,video,duration,storage_url,thumb_url,created,proposed_placements,uploader_email FROM submissions WHERE status='pending' ORDER BY id")
     for r in rows:
         try: r["proposed_placements"] = json.loads(r.get("proposed_placements") or "[]")
         except Exception: r["proposed_placements"] = []
@@ -886,14 +1030,23 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
         if raw: body = json.loads(raw)
     except Exception:
         body = None
-    if s["kind"] == "photo":
-        for nm in (s["file"], s["thumb"]):
+    if s["kind"] in ("photo", "video"):
+        for nm in (s.get("file"), s.get("thumb"), s.get("video")):
             if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
-        q("INSERT INTO memories(title,category,year,file,caption,thumb,secret) VALUES(?,?,?,?,?,?,0)",
-          (s["title"] or "Ảnh của " + s["name"], "Đóng góp", s["year"] or date.today().year, s["file"], (s["caption"] + " · " if s["caption"] else "") + "gửi bởi " + s["name"], s["thumb"]))
+        file_ref = s.get("thumb_url") or s.get("storage_url") if (s["kind"] == "photo" and s.get("storage_url")) else (s.get("file") or s.get("thumb_url") or "")
+        if s["kind"] == "photo" and s.get("storage_url"):
+            file_ref = s["storage_url"]
+        thumb_ref = s.get("thumb") or s.get("thumb_url") or None
+        vid_ref = (s.get("video") or s.get("storage_url") or None) if s["kind"] == "video" else None
+        if s["kind"] == "video" and not file_ref:
+            file_ref = thumb_ref or ""
+        lbl = "Video của " if s["kind"] == "video" else "Ảnh của "
+        q("INSERT INTO memories(title,category,year,file,caption,thumb,video,duration,secret) VALUES(?,?,?,?,?,?,?,?,0)",
+          (s["title"] or lbl + s["name"], "Đóng góp", s["year"] or date.today().year, file_ref,
+           (s["caption"] + " · " if s["caption"] else "") + "gửi bởi " + s["name"], thumb_ref, vid_ref, float(s.get("duration") or 0.0)))
         mid_row = q("SELECT MAX(id) AS id FROM memories", one=True)
         mid = mid_row["id"] if mid_row else None
-        if mid:
+        if mid and s["kind"] == "photo":
             if isinstance(body, dict) and "placements" in body:
                 pls = _clean_proposed_placements(json.dumps(body.get("placements") or []))
             else:
@@ -916,8 +1069,8 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
 
 @app.post("/api/admin/submissions/{i}/reject")
 def reject_sub(i: int, _=Depends(admin)):
-    s = q("SELECT file,thumb FROM submissions WHERE id=?", (i,), one=True)
-    if s: drop_file(s.get("file")); drop_file(s.get("thumb"))
+    s = q("SELECT file,thumb,video FROM submissions WHERE id=?", (i,), one=True)
+    if s: drop_file(s.get("file")); drop_file(s.get("thumb")); drop_file(s.get("video"))
     q("DELETE FROM submissions WHERE id=?", (i,)); return {"ok": True}
 
 @app.get("/healthz")
@@ -928,9 +1081,9 @@ def get_upload(name: str, request: Request):
     r = q("SELECT data,ctype,secret FROM files WHERE name=?", (name,), one=True)
     if r and r.get("secret") and not is_member(request):
         u = _google_user(request)
-        own = u and q("SELECT 1 FROM submissions WHERE uploader_email=? AND (file=? OR thumb=?)", (u["email"], name, name), one=True)
+        own = u and q("SELECT 1 FROM submissions WHERE uploader_email=? AND (file=? OR thumb=? OR video=?)", (u["email"], name, name, name), one=True)
         if not own:
-            raise HTTPException(404, "Không tìm thấy ảnh.")
+            raise HTTPException(404, "Không tìm thấy tệp.")
     if r:
         data, hd = bytes(r["data"]), {"Cache-Control": "private, max-age=3600" if r.get("secret") else "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"}
         rg = request.headers.get("range", "")
