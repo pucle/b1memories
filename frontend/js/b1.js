@@ -998,7 +998,14 @@ const PAGES={
     }
     if(empty)empty.hidden=true;
     list.hidden=false;
+    let ytBox=$('#pl-yt-box');
+    if(!ytBox&&player){ytBox=h('div',{id:'pl-yt-box',className:'pl-yt-box',hidden:true});player.append(ytBox)}
     let activeIdx=-1;
+    const ytIdOf=tr=>{
+      if(tr.source_type==='youtube'&&tr.external_id)return tr.external_id;
+      const m=String(tr.link||'').match(/(?:youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/)|youtu\.be\/|music\.youtube\.com\/watch\?.*?v=)([A-Za-z0-9_-]{11})/);
+      return m?m[1]:'';
+    };
     const playTrack=(idx)=>{
       const n=tracks.length;if(!n)return;
       idx=((idx%n)+n)%n;
@@ -1006,27 +1013,43 @@ const PAGES={
       activeIdx=idx;
       $$('.pl-row',list).forEach((r,i)=>r.classList.toggle('is-playing',i===idx));
       if(nowTitle)nowTitle.textContent=tr.title||('Bài '+(idx+1));
-      if(nowArtist)nowArtist.textContent=tr.artist||'B1K40';
+      if(nowArtist)nowArtist.textContent=(tr.artist||'B1K40')+(tr.playlist_name?' · '+tr.playlist_name:'');
       if(player)player.hidden=false;
-      if(audioEl&&tr.audio){
+      const ytid=ytIdOf(tr);
+      if(ytid&&ytBox){
+        if(audioEl){audioEl.pause();audioEl.hidden=true}
+        ytBox.hidden=false;
+        ytBox.replaceChildren(
+          h('iframe',{className:'pl-yt-frame',src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ytid)+'?autoplay=1&rel=0',title:tr.title||'YouTube Player',allow:'autoplay; encrypted-media; picture-in-picture',allowFullscreen:true}),
+          h('a',{className:'link-pen pl-ext',href:'https://www.youtube.com/watch?v='+encodeURIComponent(ytid),target:'_blank',rel:'noopener noreferrer'},'Mở trên YouTube ↗')
+        );
+      }else if(tr.audio&&audioEl){
+        if(ytBox){ytBox.replaceChildren();ytBox.hidden=true}
+        audioEl.hidden=false;
         audioEl.src=up(tr.audio);
         audioEl.play().catch(()=>{});
+      }else if(tr.link&&safeUrl(tr.link)){
+        window.open(safeUrl(tr.link),'_blank','noopener,noreferrer');
       }
+      if(window.B1Music&&window.B1Music.syncExternal)window.B1Music.syncExternal(idx,tr);
     };
     if(prevBtn)prevBtn.onclick=()=>playTrack(activeIdx<=0?tracks.length-1:activeIdx-1);
     if(nextBtn)nextBtn.onclick=()=>playTrack(activeIdx+1);
     if(audioEl)audioEl.onended=()=>playTrack(activeIdx+1);
-    list.replaceChildren(...tracks.map((tr,idx)=>h('li',{className:'pl-row m-rise'},
-      h('span',{className:'pl-no'},String(idx+1).padStart(2,'0')),
-      h('button',{type:'button',className:'pl-play-btn',onclick:()=>{
-        if(tr.audio)playTrack(idx);
-        else if(tr.link&&safeUrl(tr.link))window.open(safeUrl(tr.link),'_blank','noopener,noreferrer');
-      }},
-        h('span',{className:'pl-title'},tr.title||('Bài '+(idx+1))),
-        h('span',{className:'pl-artist'},tr.artist||'')
-      ),
-      tr.link&&safeUrl(tr.link)?h('a',{className:'link-pen pl-ext',href:safeUrl(tr.link),target:'_blank',rel:'noopener noreferrer'},'Nghe link'):h('span',{className:'pl-dur'},tr.audio?'Audio':'')
-    )));
+    list.replaceChildren(...tracks.map((tr,idx)=>{
+      const ytid=ytIdOf(tr);
+      const thumb=tr.cover?up(tr.cover):(tr.thumb_url||(ytid?'https://i.ytimg.com/vi/'+ytid+'/hqdefault.jpg':''));
+      const srcLbl=ytid?'YouTube':(tr.source_type==='drive'?'Drive':(tr.audio?'Audio':'Link'));
+      return h('li',{className:'pl-row m-rise'},
+        h('span',{className:'pl-no'},String(idx+1).padStart(2,'0')),
+        thumb?h('img',{className:'pl-thumb',src:thumb,alt:'',loading:'lazy'}):h('span',{className:'pl-thumb pl-thumb-ph','aria-hidden':'true'},'♪'),
+        h('button',{type:'button',className:'pl-play-btn',onclick:()=>playTrack(idx)},
+          h('span',{className:'pl-title'},tr.title||('Bài '+(idx+1))),
+          h('span',{className:'pl-artist'},(tr.artist||'B1K40')+(tr.playlist_name?' · '+tr.playlist_name:''))
+        ),
+        tr.link&&safeUrl(tr.link)?h('a',{className:'link-pen pl-ext',href:safeUrl(tr.link),target:'_blank',rel:'noopener noreferrer'},srcLbl+' ↗'):h('span',{className:'pl-dur'},srcLbl)
+      );
+    }));
     if(window.B1Motion)window.B1Motion.refresh();
   },
   async chapter(){
@@ -1223,6 +1246,117 @@ const PAGES={
   }
 };
 
+// =========================================================================
+// SITE-WIDE MINI MUSIC PLAYER (Audio + YouTube IFrame chính thức, lưu trạng thái)
+// =========================================================================
+async function mountMiniPlayer(pg){
+  if(pg==='playlists'||pg==='admin'||pg==='components'||pg==='atmosphere')return;
+  const tracks=await getData('tracks');
+  if(!tracks||!tracks.length)return;
+  const KEY='b1-mp-state';
+  const loadSt=()=>{try{return JSON.parse(sessionStorage.getItem(KEY)||'{}')}catch(e){return {}}};
+  const saveSt=st=>{try{sessionStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+  const ytIdOf=tr=>{
+    if(tr.source_type==='youtube'&&tr.external_id)return tr.external_id;
+    const m=String(tr.link||'').match(/(?:youtube\.com\/(?:watch\?.*?v=|embed\/|shorts\/)|youtu\.be\/|music\.youtube\.com\/watch\?.*?v=)([A-Za-z0-9_-]{11})/);
+    return m?m[1]:'';
+  };
+  let st=loadSt();
+  let idx=Math.max(0,Math.min(tracks.length-1,Number(st.idx)||0));
+  let open=!!st.open, playing=false, shuf=!!st.shuf, listOpen=false;
+  const audio=new Audio();
+  audio.preload='none';
+  audio.volume=typeof st.vol==='number'?st.vol:0.7;
+
+  const fab=h('button',{type:'button',className:'b1-mp-fab','aria-label':'Mở trình phát nhạc của lớp'},'♪ Nhạc lớp');
+  const titleEl=h('strong',{className:'b1-mp-title'},'—');
+  const artEl=h('span',{className:'b1-mp-art'},'B1K40');
+  const coverEl=h('img',{className:'b1-mp-cov',alt:'',hidden:true});
+  const ytWrap=h('div',{className:'b1-mp-yt',hidden:true});
+  const playBtn=h('button',{type:'button',className:'b1-mp-btn is-pri','aria-label':'Phát hoặc tạm dừng'},'▶');
+  const prevBtn=h('button',{type:'button',className:'b1-mp-btn','aria-label':'Bài trước'},'⏮');
+  const nextBtn=h('button',{type:'button',className:'b1-mp-btn','aria-label':'Bài tiếp'},'⏭');
+  const shufBtn=h('button',{type:'button',className:'b1-mp-btn'+(shuf?' is-on':''),'aria-label':'Phát ngẫu nhiên'},'⇄');
+  const listBtn=h('button',{type:'button',className:'b1-mp-btn','aria-label':'Danh sách phát'},'☰');
+  const minBtn=h('button',{type:'button',className:'b1-mp-btn','aria-label':'Thu gọn'},'×');
+  const volInp=h('input',{type:'range',min:'0',max:'1',step:'0.05',value:String(audio.volume),className:'b1-mp-vol','aria-label':'Âm lượng'});
+  const plList=h('ol',{className:'b1-mp-list',hidden:true});
+
+  const panel=h('aside',{className:'b1-mp-panel',hidden:!open,'aria-label':'Trình phát nhạc B1K40'},
+    h('div',{className:'b1-mp-head'},coverEl,h('div',{className:'b1-mp-meta'},titleEl,artEl),minBtn),
+    ytWrap,
+    h('div',{className:'b1-mp-ctrls'},prevBtn,playBtn,nextBtn,shufBtn,volInp,listBtn),
+    plList,
+    h('div',{className:'b1-mp-foot'},h('a',{href:'/playlists/'},'Trang Nhạc của lớp'),h('a',{href:'/upload/'},'Đề xuất nhạc'))
+  );
+  const root=h('div',{className:'b1-mp'},fab,panel);
+  document.body.append(root);
+
+  function syncUi(){
+    const tr=tracks[idx]||tracks[0];
+    const ytid=ytIdOf(tr);
+    titleEl.textContent=tr.title||('Bài '+(idx+1));
+    artEl.textContent=tr.artist||'B1K40';
+    const cov=tr.cover?up(tr.cover):(tr.thumb_url||(ytid?'https://i.ytimg.com/vi/'+ytid+'/hqdefault.jpg':''));
+    if(cov){coverEl.src=cov;coverEl.hidden=false}else coverEl.hidden=true;
+    playBtn.textContent=playing?'⏸':'▶';
+    fab.hidden=open;panel.hidden=!open;
+    fab.textContent=playing?('♪ '+(tr.title||'Đang phát')):'♪ Nhạc lớp';
+    plList.hidden=!listOpen;
+    plList.replaceChildren(...tracks.map((t,i)=>h('li',{className:i===idx?'is-on':''},
+      h('button',{type:'button',onclick:()=>{idx=i;playCurrent(true)}},String(i+1).padStart(2,'0')+'. '+(t.title||'Bài '+(i+1)))
+    )));
+    saveSt({idx,open,playing,vol:audio.volume,shuf,time:audio.currentTime||0});
+  }
+
+  function playCurrent(userTriggered){
+    const tr=tracks[idx];if(!tr)return;
+    const ytid=ytIdOf(tr);
+    if(ytid){
+      audio.pause();
+      ytWrap.hidden=false;
+      ytWrap.replaceChildren(
+        h('iframe',{className:'b1-mp-ytframe',src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(ytid)+(userTriggered?'?autoplay=1&rel=0':'?rel=0'),title:tr.title||'YouTube',allow:'autoplay; encrypted-media; picture-in-picture',allowFullscreen:true})
+      );
+      playing=!!userTriggered;
+    }else if(tr.audio){
+      ytWrap.replaceChildren();ytWrap.hidden=true;
+      const src=up(tr.audio);
+      if(audio.src!==new URL(src,location.href).href)audio.src=src;
+      if(userTriggered){
+        audio.play().then(()=>{playing=true;syncUi()}).catch(()=>{playing=false;syncUi()});
+      }
+    }
+    syncUi();
+  }
+
+  const nextIdx=()=>shuf&&tracks.length>1?Math.floor(Math.random()*tracks.length):((idx+1)%tracks.length);
+  fab.onclick=()=>{open=true;syncUi()};
+  minBtn.onclick=()=>{open=false;syncUi()};
+  listBtn.onclick=()=>{listOpen=!listOpen;syncUi()};
+  shufBtn.onclick=()=>{shuf=!shuf;shufBtn.classList.toggle('is-on',shuf);syncUi()};
+  volInp.oninput=()=>{audio.volume=Number(volInp.value);saveSt({...loadSt(),vol:audio.volume})};
+  prevBtn.onclick=()=>{idx=(idx-1+tracks.length)%tracks.length;playCurrent(true)};
+  nextBtn.onclick=()=>{idx=nextIdx();playCurrent(true)};
+  playBtn.onclick=()=>{
+    const tr=tracks[idx],ytid=ytIdOf(tr);
+    if(ytid){playCurrent(!playing);return}
+    if(playing){audio.pause();playing=false;syncUi()}
+    else playCurrent(true);
+  };
+  audio.onended=()=>{idx=nextIdx();playCurrent(true)};
+  audio.ontimeupdate=()=>{if(Math.floor(audio.currentTime)%3===0)saveSt({idx,open,playing,vol:audio.volume,shuf,time:audio.currentTime||0})};
+
+  // Khôi phục vị trí nghe (tôn trọng autoplay policy: chỉ resume audio nếu trình duyệt cho phép)
+  syncUi();
+  if(st.playing&&tracks[idx]&&tracks[idx].audio){
+    audio.src=up(tracks[idx].audio);
+    if(st.time>1)audio.currentTime=st.time;
+    audio.play().then(()=>{playing=true;syncUi()}).catch(()=>{playing=false;syncUi()});
+  }
+  window.B1Music={pause:()=>{audio.pause();playing=false;syncUi()}};
+}
+
 window.B1={getPhotos:()=>CLASS_PHOTOS,resolveSlot,renderSlot,openLb,projector,enhanceButtons,sfx,safe,getData,up,stampOf,h,$,$$,openNav:()=>openNavFn&&openNavFn()};
 
 (async()=>{
@@ -1234,4 +1368,5 @@ window.B1={getPhotos:()=>CLASS_PHOTOS,resolveSlot,renderSlot,openLb,projector,en
   initMotion();
   if(pg==='components')initComponentsDemo();
   if(pg==='atmosphere')initAtmosphereDemo();
+  mountMiniPlayer(pg);
 })();

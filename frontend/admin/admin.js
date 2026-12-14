@@ -117,16 +117,62 @@ async function Content(root){
   head(root,'Nội dung & duyệt');const box=h('div'),bar=h('div',{class:'tabs'});
   const act=async(fn,msg)=>{try{await fn();toast(msg);route()}catch(e){toast(e.message,1)}};
   const date=t=>t?new Date(t*1000).toLocaleDateString('vi-VN'):'';
-  const Subs=()=>subs.length?h('div',{},...subs.map(s=>{
+  const Subs=()=>{
+    const previewSub=s=>{
+      const isVid=s.kind==='video',isMus=s.kind==='music';
+      const isYt=s.source_type==='youtube'&&s.external_id;
+      const vidSrc=s.video?U(s.video):(s.storage_url||'');
+      const imgSrc=s.thumb_url||(s.thumb?U(s.thumb):'')||(s.file?U(s.file):'')||(s.storage_url||'');
+      let mediaEl;
+      if(isYt){
+        mediaEl=h('iframe',{src:'https://www.youtube-nocookie.com/embed/'+encodeURIComponent(s.external_id)+'?rel=0',class:'vcms-pv-media',style:'aspect-ratio:16/9;border:0',allow:'encrypted-media; picture-in-picture',allowFullscreen:true});
+      }else if(isMus&&s.audio){
+        mediaEl=h('audio',{src:U(s.audio),controls:true,style:'width:100%;margin:8px 0'});
+      }else if(isVid){
+        mediaEl=h('video',{src:vidSrc,poster:imgSrc,controls:true,playsInline:true,class:'vcms-pv-media'});
+      }else if(s.kind==='photo'){
+        mediaEl=h('img',{src:s.file?U(s.file):imgSrc,alt:'',class:'vcms-pv-media'});
+      }else{
+        mediaEl=h('div',{class:'note'},h('p',{},s.text||s.storage_url||''));
+      }
+      const props=Array.isArray(s.proposed_placements)?s.proposed_placements:[];
+      const emailTag=s.uploader_email?(' · Google: '+s.uploader_email):'';
+      const edT=h('input',{value:s.title||'',maxLength:120,placeholder:'Tiêu đề'});
+      const edA=h('input',{value:s.artist||'',maxLength:100,placeholder:'Nghệ sĩ / Ca sĩ'});
+      const edC=h('input',{value:s.caption||'',maxLength:300,placeholder:'Chú thích / mô tả'});
+      const inPl=h('input',{type:'checkbox',checked:true});
+      const rejIn=h('input',{maxLength:200,placeholder:'Lý do từ chối (không bắt buộc)'});
+      const body=h('div',{class:'vcms-pv-wrap'},
+        mediaEl,
+        h('p',{class:'mute'},'Nguồn: '+(s.source_type||'upload')+' · Gửi bởi '+s.name+emailTag+' · '+date(s.created)),
+        (isMus||isVid||s.kind==='photo')?fld('Tiêu đề',edT):null,
+        isMus?fld('Nghệ sĩ',edA):null,
+        (isMus||isVid||s.kind==='photo')?fld('Chú thích',edC):null,
+        isMus?h('label',{class:'chk'},inPl,'Đưa ngay vào Playlist đang phát trên web (bỏ chọn để chỉ lưu vào Thư viện nhạc)'):null,
+        fld('Nếu từ chối — lý do gửi cho người đóng góp',rejIn)
+      );
+      let cls;
+      const m=modal((isMus?'Nghe thử & duyệt nhạc':isVid?'Xem trước video':'Xem trước đóng góp')+' · '+s.name,body,[
+        h('button',{class:'btn danger',type:'button',onclick:()=>{cls();act(()=>api('/admin/submissions/'+s.id+'/reject',{method:'POST',json:{reason:rejIn.value.trim()}}),'Đã từ chối')}},'Từ chối'),
+        h('button',{class:'btn',type:'button',onclick:()=>cls()},'Đóng'),
+        h('button',{class:'btn pri',type:'button',onclick:()=>{cls();act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{title:edT.value.trim(),artist:edA.value.trim(),caption:edC.value.trim(),in_playlist:isMus?inPl.checked:true,placements:props}}),'Đã duyệt và đăng')}},isMus?'Duyệt bài hát':isVid?'Duyệt và đăng video':'Duyệt và đăng')
+      ],true);
+      cls=m.close;
+    };
+    return subs.length?h('div',{},...subs.map(s=>{
     const props=Array.isArray(s.proposed_placements)?s.proposed_placements:[];
     const propTxt=props.length?('Đề xuất vị trí: '+props.map(p=>`${p.slot_id} (${Math.round(p.focal_x)}%, ${Math.round(p.focal_y)}%, ${Number(p.zoom||1).toFixed(1)}×)`).join(', ')):'';
     const emailTag=s.uploader_email?(' · Google: '+s.uploader_email):'';
-    const isVid=s.kind==='video';
+    const isVid=s.kind==='video',isMus=s.kind==='music';
     const mediaThumb=s.thumb_url||s.thumb||s.file||s.storage_url;
     const durTag=isVid&&s.duration?(' · '+Math.floor(s.duration/60)+':'+(Math.round(s.duration%60)<10?'0':'')+Math.round(s.duration%60)):'';
-    const mediaPreview=(s.kind==='photo'||isVid)?h('img',{src:mediaThumb&&/^https?:\/\//.test(mediaThumb)?mediaThumb:U(mediaThumb),alt:''}):h('div',{class:'note'},'“');
-    return h('div',{class:'sub'},mediaPreview,h('div',{},h('b',{},isVid?('▶ Video của '+s.name+durTag):(s.kind==='photo'?(s.title||'Ảnh của '+s.name):'Câu chuyện')),h('p',{},(s.kind==='photo'||isVid)?(s.caption||'Không có chú thích'):s.text),propTxt?h('p',{class:'mute'},propTxt):null,h('small',{class:'mute'},'Gửi bởi '+s.name+emailTag+(s.year?' · '+s.year:'')+' · '+date(s.created)),h('div',{class:'acts'},h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:props}}),'Đã duyệt và đăng')},isVid?'Duyệt và đăng video':(props.length?'Duyệt kèm vị trí đề xuất':'Duyệt và dùng ảnh')),props.length?h('button',{class:'btn sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:[]}}),'Đã duyệt (bỏ qua vị trí)')},'Duyệt không gắn ô'):null,h('button',{class:'btn danger sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/reject',{method:'POST'}),'Đã từ chối')},'Từ chối'))))
-  })):h('p',{class:'empty'},'Chưa có đóng góp nào đang chờ. Thành viên gửi ảnh và câu chuyện ở trang Đóng góp (cần mã lớp).');
+    const srcTag=s.source_type&&s.source_type!=='upload'?(' ['+s.source_type.toUpperCase()+']'):'';
+    const mediaPreview=(mediaThumb&&(s.kind==='photo'||isVid||s.thumb_url))
+      ? h('img',{src:mediaThumb&&/^https?:\/\//.test(mediaThumb)?mediaThumb:U(mediaThumb),alt:'Bấm để xem trước',style:'cursor:pointer',title:'Bấm để xem trước trước khi duyệt',onclick:()=>previewSub(s)})
+      : h('div',{class:'note',style:'cursor:pointer;display:grid;place-items:center;font-weight:700',onclick:()=>previewSub(s)},isMus?'♪ NHẠC':'“');
+    return h('div',{class:'sub'},mediaPreview,h('div',{},h('b',{},(isMus?('♪ '+(s.title||'Đề xuất nhạc')+(s.artist?' — '+s.artist:'')):isVid?('▶ '+(s.title||'Video của '+s.name)+durTag):(s.kind==='photo'?(s.title||'Ảnh của '+s.name):'Câu chuyện'))+srcTag),h('p',{},(s.kind==='photo'||isVid||isMus)?(s.caption||'Không có chú thích'):s.text),propTxt?h('p',{class:'mute'},propTxt):null,h('small',{class:'mute'},'Gửi bởi '+s.name+emailTag+(s.year?' · '+s.year:'')+' · '+date(s.created)),h('div',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>previewSub(s)},isMus?'♪ Nghe thử & duyệt':isVid?'▶ Xem trước video':'Xem trước'),h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:props,in_playlist:true}}),'Đã duyệt và đăng')},isMus?'Duyệt vào Playlist':isVid?'Duyệt video':(props.length?'Duyệt kèm vị trí':'Duyệt')),props.length?h('button',{class:'btn sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:[]}}),'Đã duyệt (bỏ qua vị trí)')},'Duyệt không gắn ô'):null,h('button',{class:'btn danger sm',type:'button',onclick:()=>previewSub(s)},'Từ chối…'))))
+  })):h('p',{class:'empty'},'Chưa có đóng góp nào đang chờ. Thành viên gửi ảnh/video/nhạc ở trang Gửi ảnh tự do (/upload/) hoặc Đóng góp (/contribute/).');
+  };
   const Guest=()=>{const pend=gb.filter(x=>!x.approved),ok=gb.filter(x=>x.approved);const item=(x,p)=>h('div',{class:'note'},h('p',{},x.text),h('small',{},x.name+' · '+date(x.created)),h('div',{class:'acts'},p?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/guestbook/'+x.id+'/approve',{method:'POST'}),'Đã duyệt')},'Duyệt'):null,h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa lời nhắn này?'))act(()=>api('/guestbook/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa')));
     return h('div',{},h('div',{class:'card'},h('h3',{},'Chờ duyệt ('+pend.length+')'),...(pend.length?pend.map(x=>item(x,1)):[h('p',{class:'mute'},'Không có lời nhắn nào chờ duyệt.')])),h('div',{class:'card'},h('h3',{},'Đã đăng ('+ok.length+')'),...(ok.length?ok.map(x=>item(x,0)):[h('p',{class:'mute'},'Chưa có lời nhắn nào được đăng.')])))};
   const Stories=()=>h('div',{},h('p',{},h('button',{class:'btn pri',type:'button',onclick:()=>edit(null)},'Thêm câu chuyện / quote')),...(stories.length?stories.map(x=>h('div',{class:'note'},h('p',{},x.text),h('small',{},(x.kind==='quote'?'Quote':'Câu chuyện')+(x.author?' · '+x.author:'')+(x.secret?' · Bí mật':'')),h('div',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>edit(x)},'Sửa'),h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa mục này?'))act(()=>api('/stories/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa')))):[h('p',{class:'empty'},'Chưa có câu chuyện nào.')]));
@@ -138,19 +184,39 @@ async function Content(root){
   const show=k=>{CTAB=k;$$('button',bar).forEach(b=>b.classList.toggle('on',b.dataset.k===k));box.replaceChildren(T.find(t=>t[0]===k)[3]())};
   root.append(bar,box);show(subs.length?'subs':gb.some(x=>!x.approved)?'gb':(CTAB||'stories'));
 }
-/* ======================= Nhạc ======================= */
+/* ======================= Nhạc & Playlist ======================= */
 async function Music(root){
-  const [tr,chs]=await Promise.all([api('/tracks'),api('/chapters')]);head(root,'Nhạc',h('button',{class:'btn pri',type:'button',onclick:()=>edit(null)},'Thêm bài hát'));
+  const [tr,chs]=await Promise.all([api('/tracks?all=1'),api('/chapters')]);head(root,'Nhạc & Playlist',h('button',{class:'btn pri',type:'button',onclick:()=>edit(null)},'Thêm bài hát'));
   let q='';const qIn=h('input',{class:'grow',placeholder:'Tìm tên bài hát hoặc nghệ sĩ…',oninput:e=>{q=e.target.value.trim().toLowerCase();draw()}});
   const card=h('div',{class:'card'});
   root.append(h('div',{class:'toolbar'},qIn),card);
+  async function move(idx,dir){
+    const ni=idx+dir;if(ni<0||ni>=tr.length)return;
+    [tr[idx],tr[ni]]=[tr[ni],tr[idx]];
+    try{await api('/admin/tracks/reorder',{method:'POST',json:{ids:tr.map(x=>x.id)}});toast('Đã lưu thứ tự playlist');draw()}catch(e){toast(e.message,1)}
+  }
   function draw(){
     const list=q?tr.filter(t=>((t.title||'')+' '+(t.artist||'')).toLowerCase().includes(q)):tr;
-    card.replaceChildren(list.length?h('table',{},h('thead',{},h('tr',{},h('th',{},''),h('th',{},'BÀI HÁT'),h('th',{},'CHƯƠNG'),h('th',{},'NGHE THỬ'),h('th',{},''))),h('tbody',{},...list.map(t=>h('tr',{},h('td',{},t.cover?h('img',{class:'thumb',src:U(t.cover),alt:''}):h('span',{class:'thumb'})),h('td',{},h('b',{},t.title),h('br'),h('small',{class:'mute'},t.artist||'')),h('td',{},(chs.find(c=>c.id===t.chapter_id)||{}).title||'Mixtape'),h('td',{},t.audio?h('audio',{controls:true,preload:'none',src:U(t.audio)}):h('small',{class:'mute'},t.link?'Chỉ có link':'Chưa có file nhạc')),h('td',{},h('button',{class:'btn sm',type:'button',onclick:()=>edit(t)},'Sửa'),h('button',{class:'btn sm danger',type:'button',onclick:async()=>{if(await confirmBox('Xóa bài "'+t.title+'"?')){await api('/tracks/'+t.id,{method:'DELETE'});toast('Đã xóa');route()}}},'Xóa')))))):h('p',{class:'empty'},tr.length?'Không tìm thấy bài hát phù hợp.':'Chưa có bài hát nào. Nhạc không tự phát trên trang web, người xem bấm PLAY mới nghe. Chỉ tải nhạc bạn được phép sử dụng.'));
+    card.replaceChildren(list.length?h('table',{},h('thead',{},h('tr',{},h('th',{},''),h('th',{},'BÀI HÁT'),h('th',{},'TRẠNG THÁI'),h('th',{},'NGHE THỬ'),h('th',{},''))),h('tbody',{},...list.map((t,i)=>{
+      const onPl=t.in_playlist!==0;
+      const thumb=t.cover?U(t.cover):(t.thumb_url||'');
+      return h('tr',{},
+        h('td',{},thumb?h('img',{class:'thumb',src:thumb,alt:''}):h('span',{class:'thumb'})),
+        h('td',{},h('b',{},t.title),h('br'),h('small',{class:'mute'},(t.artist||'')+(t.source_type?' · '+t.source_type:'')+(t.playlist_name?' · '+t.playlist_name:''))),
+        h('td',{},h('button',{class:'btn sm'+(onPl?' pri':''),type:'button',onclick:async()=>{await api('/tracks/'+t.id,{method:'PATCH',json:{in_playlist:onPl?0:1}});toast(onPl?'Đã gỡ khỏi Playlist (vẫn giữ trong thư viện)':'Đã bật trên Playlist web');route()}},onPl?'Đang phát':'Chỉ thư viện')),
+        h('td',{},t.audio?h('audio',{controls:true,preload:'none',src:U(t.audio)}):t.external_id&&t.source_type==='youtube'?h('a',{href:'https://www.youtube.com/watch?v='+t.external_id,target:'_blank',class:'btn sm'},'YouTube ↗'):h('small',{class:'mute'},t.link?'Link ngoài':'Chưa có nguồn')),
+        h('td',{},
+          !q&&i>0?h('button',{class:'btn sm',type:'button',title:'Đưa lên',onclick:()=>move(i,-1)},'↑'):null,
+          !q&&i<list.length-1?h('button',{class:'btn sm',type:'button',title:'Đưa xuống',onclick:()=>move(i,1)},'↓'):null,
+          h('button',{class:'btn sm',type:'button',onclick:()=>edit(t)},'Sửa'),
+          h('button',{class:'btn sm danger',type:'button',onclick:async()=>{if(await confirmBox('Xóa vĩnh viễn bài "'+t.title+'"?')){await api('/tracks/'+t.id,{method:'DELETE'});toast('Đã xóa');route()}}},'Xóa')
+        )
+      );
+    }))):h('p',{class:'empty'},tr.length?'Không tìm thấy bài hát phù hợp.':'Chưa có bài hát nào. Bạn có thể thêm trực tiếp (MP3/WAV/YouTube) hoặc duyệt bài cộng đồng gửi ở mục Nội dung & duyệt.'));
   }
   draw();
-  function edit(t){const f={title:h('input',{value:t?t.title:'',maxLength:100}),artist:h('input',{value:t?t.artist||'':'',maxLength:100}),chap:h('select',{},opt('0','Không thuộc chương nào'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title,t&&c.id===t.chapter_id))),link:h('input',{value:t?t.link||'':'',maxLength:300,placeholder:'https://…'}),ord:h('input',{type:'number',min:0,value:t?t.ord||0:0}),audio:h('input',{type:'file',accept:'audio/mpeg,audio/mp4,audio/ogg,.mp3,.m4a,.ogg'}),cover:h('input',{type:'file',accept:'image/jpeg,image/png,image/webp'})},prog=h('div',{class:'prog'},h('i'));
-    const mo=modal(t?'Sửa bài hát':'Thêm bài hát',h('div',{},fld('Tên bài hát',f.title),fld('Nghệ sĩ',f.artist),h('div',{class:'row2'},fld('Chương',f.chap),fld('Thứ tự (1 là đầu)',f.ord)),fld('Link nghe (không bắt buộc)',f.link),...(t?[]:[fld('File nhạc (MP3, M4A, OGG, tối đa 12 MB)',f.audio,'Chỉ dùng nhạc bạn được phép sử dụng'),fld('Ảnh bìa (không bắt buộc)',f.cover)]),prog),[h('button',{class:'btn',type:'button',onclick:()=>mo.close()},'Hủy'),h('button',{class:'btn pri',type:'button',onclick:async()=>{if(!f.title.value.trim())return toast('Hãy nhập tên bài hát',1);try{if(t){await api('/tracks/'+t.id,{method:'PATCH',json:{title:f.title.value.trim(),artist:f.artist.value,link:f.link.value,ord:+f.ord.value||0}})}else{const fd=new FormData();fd.set('title',f.title.value.trim());fd.set('artist',f.artist.value);fd.set('chapter_id',f.chap.value);fd.set('link',f.link.value);if(f.audio.files[0])fd.set('audio',f.audio.files[0]);if(f.cover.files[0])fd.set('cover',await shrink(f.cover.files[0],800));await upload('/tracks',fd,p=>{$('i',prog).style.width=Math.round(p*100)+'%'})}mo.close();toast('Đã lưu');route()}catch(e){toast(e.message,1)}}},'Lưu')])}
+  function edit(t){const f={title:h('input',{value:t?t.title:'',maxLength:100}),artist:h('input',{value:t?t.artist||'':'',maxLength:100}),pl:h('input',{value:t?(t.playlist_name||'Nhạc của lớp'):'Nhạc của lớp',maxLength:60}),chap:h('select',{},opt('0','Không thuộc chương nào'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title,t&&c.id===t.chapter_id))),link:h('input',{value:t?t.link||'':'',maxLength:300,placeholder:'https://www.youtube.com/watch?v=...'}),ord:h('input',{type:'number',min:0,value:t?t.ord||0:0}),inPl:h('input',{type:'checkbox',checked:t?(t.in_playlist!==0):true}),audio:h('input',{type:'file',accept:'audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,audio/flac,.mp3,.wav,.m4a,.aac,.ogg,.flac'}),cover:h('input',{type:'file',accept:'image/jpeg,image/png,image/webp'})},prog=h('div',{class:'prog'},h('i'));
+    const mo=modal(t?'Sửa bài hát':'Thêm bài hát',h('div',{},fld('Tên bài hát',f.title),h('div',{class:'row2'},fld('Nghệ sĩ',f.artist),fld('Tên playlist',f.pl)),h('div',{class:'row2'},fld('Chương',f.chap),fld('Thứ tự (1 là đầu)',f.ord)),fld('Link YouTube / Google Drive (không bắt buộc)',f.link),h('label',{class:'chk'},f.inPl,'Hiển thị trong Playlist phát trên web'),...(t?[]:[fld('File nhạc hợp pháp (MP3, WAV, M4A, AAC, OGG, FLAC · ≤ 15 MB)',f.audio),fld('Ảnh bìa (không bắt buộc)',f.cover)]),prog),[h('button',{class:'btn',type:'button',onclick:()=>mo.close()},'Hủy'),h('button',{class:'btn pri',type:'button',onclick:async()=>{if(!f.title.value.trim())return toast('Hãy nhập tên bài hát',1);try{if(t){await api('/tracks/'+t.id,{method:'PATCH',json:{title:f.title.value.trim(),artist:f.artist.value,playlist_name:f.pl.value,link:f.link.value,ord:+f.ord.value||0,in_playlist:f.inPl.checked?1:0}})}else{const fd=new FormData();fd.set('title',f.title.value.trim());fd.set('artist',f.artist.value);fd.set('playlist_name',f.pl.value);fd.set('chapter_id',f.chap.value);fd.set('link',f.link.value);fd.set('in_playlist',f.inPl.checked?'1':'0');if(f.audio.files[0])fd.set('audio',f.audio.files[0]);if(f.cover.files[0])fd.set('cover',await shrink(f.cover.files[0],800));await upload('/tracks',fd,p=>{$('i',prog).style.width=Math.round(p*100)+'%'})}mo.close();toast('Đã lưu');route()}catch(e){toast(e.message,1)}}},'Lưu')])}
 }
 /* ======================= Tệp & dung lượng ======================= */
 async function Files(root){
@@ -171,6 +237,8 @@ async function Settings(root){
   root.append(h('div',{class:'card'},h('h3',{},'Văn bản & thông tin của lớp'),h('div',{class:'row2'},fld('Tên lớp',f.class_name),fld('Ngày ra trường',f.grad_date)),fld('Khẩu hiệu (hiện ở trang chủ & Về B1K40)',f.tagline),fld('Đoạn giới thiệu (trang Về B1K40, để trống sẽ ẩn)',f.about),fld('Lời mở trang Các chương (để trống sẽ ẩn)',f.chapters_intro),fld('Lời mở trang Chuyện lớp (để trống sẽ ẩn)',f.stories_intro),fld('Ghi chú trang Phòng kín (để trống sẽ ẩn)',f.secret_note),h('div',{class:'row2'},fld('Link Facebook 1',f.fb1),fld('Link Facebook 2',f.fb2)),fld('Màu chủ đạo của web (khớp màu logo lớp)',h('div',{class:'toolbar'},pick,f.accent),'Dạng #RRGGBB, để trống để dùng đỏ phượng mặc định'),h('button',{class:'btn pri',type:'button',onclick:async()=>{try{await api('/settings',{json:Object.fromEntries(Object.entries(f).map(([k,v])=>[k,v.value]))});toast('Đã lưu văn bản của lớp')}catch(e){toast(e.message,1)}}},'Lưu')));
   const gcid=h('input',{maxLength:200,value:st.google_client_id||'',placeholder:'xxxxxxxxxxxx-xxxxxxxxxxxxxxxx.apps.googleusercontent.com'});
   root.append(h('div',{class:'card'},h('h3',{},'Đăng nhập Google (Trang Gửi ảnh tự do /upload/)'),h('p',{class:'mute'},'Dán OAuth 2.0 Web Client ID từ Google Cloud Console để bật nút Đăng nhập bằng Google trên trang /upload/. Ảnh gửi lên sẽ tự động vào mục Nội dung & duyệt → Đóng góp.'),fld('Google Client ID',gcid),h('button',{class:'btn pri',type:'button',onclick:async()=>{try{await api('/admin/google-client-id',{json:{client_id:gcid.value}});toast(gcid.value.trim()?'Đã lưu Google Client ID':'Đã tắt đăng nhập Google');route()}catch(e){toast(e.message,1)}}},'Lưu Google Client ID')));
+  const ytk=h('input',{maxLength:120,type:'password',placeholder:st.has_youtube_key?'Đã cấu hình (nhập mới để đổi, để trống để tắt)':'AIzaSy… (YouTube Data API v3 Key)'});
+  root.append(h('div',{class:'card'},h('h3',{},'Tìm kiếm nhạc YouTube (YouTube Data API v3)'),h('p',{class:'mute'},'Cấu hình API Key để thành viên gõ tên bài hát và tìm trực tiếp trên YouTube ở trang /upload/. Nếu chưa cấu hình, thành viên vẫn dán link YouTube trực tiếp được. '+(st.has_youtube_key?'Trạng thái: Đã bật.':'Trạng thái: Chưa cấu hình.')),fld('YouTube API Key',ytk),h('button',{class:'btn pri',type:'button',onclick:async()=>{try{await api('/admin/youtube-api-key',{json:{api_key:ytk.value}});toast(ytk.value.trim()?'Đã lưu YouTube API Key':'Đã tắt tìm kiếm YouTube');route()}catch(e){toast(e.message,1)}}},'Lưu YouTube API Key')));
   const code=h('input',{maxLength:100,placeholder:st.has_code?'Nhập mã mới để đổi, để trống để tắt':'Ít nhất 4 ký tự'});
   root.append(h('div',{class:'card'},h('h3',{},'Mã lớp'),h('p',{class:'mute'},'Mã dùng chung cho cả lớp: mở Phòng kín (nội dung bí mật) và cho phép thành viên gửi ảnh, câu chuyện ở trang Đóng góp. '+(st.has_code?'Hiện đã có mã.':'Hiện chưa có mã nên các tính năng này chưa dùng được.')),fld('Mã lớp',code),h('button',{class:'btn pri',type:'button',onclick:async()=>{try{await api('/member-code',{json:{code:code.value}});toast(code.value?'Đã đặt mã lớp':'Đã tắt mã lớp');route()}catch(e){toast(e.message,1)}}},'Lưu mã lớp')));
   const pw={o:h('input',{type:'password',autocomplete:'current-password'}),n:h('input',{type:'password',autocomplete:'new-password'}),c:h('input',{type:'password',autocomplete:'new-password'})};

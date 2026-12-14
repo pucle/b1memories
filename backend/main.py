@@ -71,10 +71,14 @@ def check_pw(p, stored):
 
 MIGRATIONS = (("members", "photo TEXT"), ("members", "intro TEXT"), ("members", "fun TEXT"), ("memories", "caption TEXT"), ("memories", "chapter_id INTEGER"),
               ("memories", "taken TEXT"), ("memories", "place TEXT"), ("memories", "featured INTEGER DEFAULT 0"), ("memories", "ord INTEGER DEFAULT 0"),
-              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("memories", "duration REAL DEFAULT 0"), ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"),
+              ("memories", "secret INTEGER DEFAULT 0"), ("memories", "video TEXT"), ("memories", "duration REAL DEFAULT 0"), ("memories", "source_type TEXT DEFAULT 'upload'"), ("memories", "external_id TEXT DEFAULT ''"),
+              ("stories", "secret INTEGER DEFAULT 0"), ("files", "secret INTEGER DEFAULT 0"), ("memories", "thumb TEXT"), ("memories", "tags TEXT"),
+              ("tracks", "source_type TEXT DEFAULT 'upload'"), ("tracks", "external_id TEXT DEFAULT ''"), ("tracks", "thumb_url TEXT DEFAULT ''"), ("tracks", "duration REAL DEFAULT 0"),
+              ("tracks", "in_playlist INTEGER DEFAULT 1"), ("tracks", "playlist_name TEXT DEFAULT 'Nhạc của lớp'"), ("tracks", "submitted_by TEXT DEFAULT ''"),
               ("submissions", "proposed_placements TEXT DEFAULT ''"), ("submissions", "uploader_email TEXT DEFAULT ''"),
-              ("submissions", "video TEXT DEFAULT ''"), ("submissions", "duration REAL DEFAULT 0"),
-              ("submissions", "storage_url TEXT DEFAULT ''"), ("submissions", "thumb_url TEXT DEFAULT ''"), ("submissions", "media_hash TEXT DEFAULT ''"))
+              ("submissions", "video TEXT DEFAULT ''"), ("submissions", "audio TEXT DEFAULT ''"), ("submissions", "duration REAL DEFAULT 0"),
+              ("submissions", "storage_url TEXT DEFAULT ''"), ("submissions", "thumb_url TEXT DEFAULT ''"), ("submissions", "media_hash TEXT DEFAULT ''"),
+              ("submissions", "source_type TEXT DEFAULT 'upload'"), ("submissions", "external_id TEXT DEFAULT ''"), ("submissions", "artist TEXT DEFAULT ''"), ("submissions", "reject_reason TEXT DEFAULT ''"))
 
 def init_schema():
     if PG:
@@ -115,8 +119,8 @@ async def guard(request: Request, call_next):
     r = await call_next(request)
     r.headers.update({
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
-                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://accounts.google.com/gsi/ https://kyyeu-api-gtui.onrender.com; base-uri 'none'; frame-ancestors 'none'"})
+        "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com https://img.youtube.com https://drive.google.com; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
+                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self' https://accounts.google.com/gsi/client https://www.youtube.com https://s.ytimg.com; frame-src https://accounts.google.com/gsi/ https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com; connect-src 'self' https://accounts.google.com/gsi/ https://kyyeu-api-gtui.onrender.com; media-src 'self' blob: https:; base-uri 'none'; frame-ancestors 'none'"})
     return r
 
 def _admin_token(request):   # Authorization: Bearer ... (dùng được khi web và backend ở hai địa chỉ khác nhau) hoặc cookie
@@ -411,10 +415,19 @@ def del_chapter(i: int, _=Depends(admin)):
 def assign_chapter(i: int, b: dict, _=Depends(admin)):
     cid = int(b.get("chapter_id") or 0); q("UPDATE memories SET chapter_id=? WHERE id=?", (cid or None, i)); return {"ok": True}
 
-CT.update({".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"})
-MAX_AUDIO = 12 * 1024 * 1024
+CT.update({".mp3": "audio/mpeg", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".wav": "audio/wav", ".flac": "audio/flac", ".aac": "audio/aac", ".mp4": "video/mp4", ".mov": "video/quicktime", ".webm": "video/webm"})
+MAX_AUDIO = 15 * 1024 * 1024
 MAX_VIDEO = 15 * 1024 * 1024
 MAX_VIDEO_OPEN = 50 * 1024 * 1024
+
+def audio_ext(d):
+    if d[:3] == b"ID3" or d[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"): return ".mp3"
+    if d[:2] in (b"\xff\xf1", b"\xff\xf9"): return ".aac"
+    if d[4:8] == b"ftyp": return ".m4a"
+    if d[:4] == b"OggS": return ".ogg"
+    if d[:4] == b"RIFF" and d[8:12] == b"WAVE": return ".wav"
+    if d[:4] == b"fLaC": return ".flac"
+    return None
 
 def _video_ext(d, filename=""):
     if len(d) >= 12 and d[4:8] == b"ftyp":
@@ -425,24 +438,38 @@ def _video_ext(d, filename=""):
         return ".webm"
     return None
 
-def audio_ext(d):
-    if d[:3] == b"ID3" or d[:2] in (b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"): return ".mp3"
-    if d[4:8] == b"ftyp": return ".m4a"
-    if d[:4] == b"OggS": return ".ogg"
+def _yt_id(url: str) -> str:
+    m = re.search(r"(?:youtube\.com/(?:watch\?.*?v=|embed/|shorts/)|youtu\.be/|music\.youtube\.com/watch\?.*?v=)([A-Za-z0-9_-]{11})", url or "")
+    return m.group(1) if m else ""
+
+def _drive_id(url: str) -> str:
+    m = re.search(r"drive\.google\.com/(?:file/d/|open\?id=|uc\?.*?id=)([A-Za-z0-9_-]{10,64})", url or "")
+    return m.group(1) if m else ""
+
+def _yt_api_key() -> str:
+    k = (os.getenv("YOUTUBE_API_KEY") or "").strip()
+    if k: return k
+    r = q("SELECT v FROM settings WHERE k='youtube_api_key'", one=True)
+    return (r["v"] or "").strip() if r else ""
 
 @app.get("/api/tracks")
-def tracks(): return q("SELECT * FROM tracks ORDER BY ord, id")
+def tracks(request: Request, all: int = 0):
+    if all and is_admin(request):
+        return q("SELECT * FROM tracks ORDER BY ord, id")
+    return q("SELECT * FROM tracks WHERE in_playlist IS NULL OR in_playlist=1 ORDER BY ord, id")
 
 @app.post("/api/tracks")
 async def add_track(title: str = Form(..., min_length=1, max_length=100), artist: str = Form("", max_length=100), chapter_id: int = Form(0),
-                    link: str = Form("", max_length=300), audio: UploadFile | None = File(None), cover: UploadFile | None = File(None), _=Depends(admin)):
+                    link: str = Form("", max_length=300), source_type: str = Form("", max_length=20), external_id: str = Form("", max_length=100),
+                    thumb_url: str = Form("", max_length=500), playlist_name: str = Form("Nhạc của lớp", max_length=60),
+                    in_playlist: int = Form(1), audio: UploadFile | None = File(None), cover: UploadFile | None = File(None), _=Depends(admin)):
     if link and not link.startswith("https://"): raise HTTPException(400, "Link phải bắt đầu bằng https://")
     a = c = None
     if audio and audio.filename:
         d = await audio.read(MAX_AUDIO + 1)
-        if len(d) > MAX_AUDIO: raise HTTPException(413, "File nhạc tối đa 12 MB.")
+        if len(d) > MAX_AUDIO: raise HTTPException(413, "File nhạc tối đa 15 MB.")
         e = audio_ext(d)
-        if not e: raise HTTPException(400, "Chỉ nhận MP3, M4A hoặc OGG.")
+        if not e: raise HTTPException(400, "Chỉ nhận MP3, WAV, M4A, AAC, OGG hoặc FLAC.")
         a = save_file(d, e)
     if cover and cover.filename:
         d = await cover.read(MAX_UPLOAD + 1)
@@ -451,7 +478,26 @@ async def add_track(title: str = Form(..., min_length=1, max_length=100), artist
         if e == ".webp" and d[8:12] != b"WEBP": e = None
         if not e: raise HTTPException(400, "Ảnh bìa chỉ nhận JPG, PNG hoặc WebP.")
         c = save_file(d, e)
-    q("INSERT INTO tracks(title,artist,chapter_id,audio,cover,link) VALUES(?,?,?,?,?,?)", (title, artist, chapter_id or None, a, c, link)); return {"ok": True}
+    st = (source_type or "").strip()
+    eid = (external_id or "").strip()
+    tu = (thumb_url or "").strip()
+    if not st:
+        yt = _yt_id(link)
+        dr = _drive_id(link)
+        if yt:
+            st, eid = "youtube", yt
+            if not tu: tu = f"https://i.ytimg.com/vi/{yt}/hqdefault.jpg"
+        elif dr:
+            st, eid = "drive", dr
+        elif a:
+            st = "upload"
+        elif link:
+            st = "external"
+        else:
+            st = "upload"
+    q("INSERT INTO tracks(title,artist,chapter_id,audio,cover,link,source_type,external_id,thumb_url,in_playlist,playlist_name) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+      (title, artist, chapter_id or None, a, c, link, st, eid, tu, 1 if in_playlist else 0, playlist_name.strip() or "Nhạc của lớp"))
+    return {"ok": True}
 
 @app.delete("/api/tracks/{i}")
 def del_track(i: int, _=Depends(admin)):
@@ -543,9 +589,22 @@ def edit_member(i: int, b: dict, _=Depends(admin)):
 @app.patch("/api/tracks/{i}")
 def edit_track(i: int, b: dict, _=Depends(admin)):
     if b.get("link") and not str(b["link"]).startswith("https://"): raise HTTPException(400, "Link phải bắt đầu bằng https://")
-    _patch("tracks", i, b, {"title": 100, "artist": 100, "link": 300})
+    _patch("tracks", i, b, {"title": 100, "artist": 100, "link": 300, "playlist_name": 60})
     if b.get("ord") not in (None, ""): q("UPDATE tracks SET ord=? WHERE id=?", (max(0, int(b["ord"])), i))
+    if "in_playlist" in b: q("UPDATE tracks SET in_playlist=? WHERE id=?", (1 if b["in_playlist"] else 0, i))
     return {"ok": True}
+
+@app.post("/api/admin/tracks/reorder")
+def reorder_tracks(b: ReorderIdsIn, _=Depends(admin)):
+    for idx, tid in enumerate(b.ids, start=1):
+        q("UPDATE tracks SET ord=? WHERE id=?", (idx, int(tid)))
+    return {"ok": True, "count": len(b.ids)}
+
+@app.post("/api/admin/youtube-api-key")
+def set_yt_api_key(b: dict, _=Depends(admin)):
+    k = str(b.get("api_key") or "").strip()[:120]
+    q("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", ("youtube_api_key", k))
+    return {"ok": True, "has_youtube_key": bool(k)}
 
 BACKUP_TABLES = ("members", "memories", "guestbook", "capsules", "settings", "stories", "chapters", "tracks", "photo_placements")
 
@@ -650,7 +709,7 @@ def admin_stats(_=Depends(admin)):
             "tracks": _cnt("SELECT COUNT(*) AS n FROM tracks"), "capsules": _cnt("SELECT COUNT(*) AS n FROM capsules"),
             "guest": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=1"), "guest_pending": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=0"),
             "subs": _cnt("SELECT COUNT(*) AS n FROM submissions WHERE status='pending'"), "files": _cnt("SELECT COUNT(*) AS n FROM files"),
-            "bytes": int(_cnt("SELECT COALESCE(SUM(length(data)),0) AS n FROM files")), "has_code": bool(code and code["v"]), "google_client_id": _google_client_id(), "db": "postgres" if PG else "sqlite"}
+            "bytes": int(_cnt("SELECT COALESCE(SUM(length(data)),0) AS n FROM files")), "has_code": bool(code and code["v"]), "google_client_id": _google_client_id(), "has_youtube_key": bool(_yt_api_key()), "db": "postgres" if PG else "sqlite"}
 
 def _refs():
     r = {}
@@ -1057,16 +1116,164 @@ def open_upload_register(b: FirebaseMediaReg, request: Request):
     row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
     return {"ok": True, "id": row["id"] if row else None, "kind": b.kind, "storage_url": b.storage_url, "thumb_url": b.thumb_url, "duration": b.duration, "caption": b.caption.strip(), "created": now}
 
+# ==========================================================================
+# YOUTUBE SEARCH / RESOLVE, GOOGLE DRIVE RESOLVE & COMMUNITY SUBMISSIONS
+# ==========================================================================
+class LinkSubmitIn(BaseModel):
+    kind: str = Field("music", pattern="^(photo|video|music)$")
+    source_type: str = Field("youtube", pattern="^(youtube|drive|external)$")
+    source_url: str = Field(..., min_length=8, max_length=500)
+    external_id: str = Field("", max_length=100)
+    title: str = Field("", max_length=120)
+    artist: str = Field("", max_length=100)
+    caption: str = Field("", max_length=300)
+    thumb_url: str = Field("", max_length=500)
+    duration: float = Field(0.0, ge=0.0, le=7200.0)
+
+@app.get("/api/youtube/search")
+def youtube_search(q_str: str = "", request: Request = None):
+    q_clean = (q_str or (request.query_params.get("q") if request else "") or "").strip()
+    if not q_clean or len(q_clean) > 120:
+        return {"configured": bool(_yt_api_key()), "items": []}
+    key = _yt_api_key()
+    if not key:
+        return {"configured": False, "items": [], "message": "Quản trị viên chưa cấu hình YouTube API Key — bạn có thể dán trực tiếp link YouTube bên dưới."}
+    if request: limit("ytsearch:" + request.client.host, 20, 300)
+    params = urllib.parse.urlencode({
+        "part": "snippet", "type": "video", "videoEmbeddable": "true",
+        "maxResults": "8", "q": q_clean, "key": key,
+    })
+    url = "https://www.googleapis.com/youtube/v3/search?" + params
+    try:
+        req = urllib.request.Request(url, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            data = json.loads(resp.read().decode("utf-8"))
+    except Exception:
+        raise HTTPException(502, "Không tìm kiếm được trên YouTube lúc này. Bạn có thể dán trực tiếp link YouTube.")
+    items = []
+    for it in data.get("items") or []:
+        vid = ((it.get("id") or {}).get("videoId") or "").strip()
+        sn = it.get("snippet") or {}
+        if not vid: continue
+        thumbs = sn.get("thumbnails") or {}
+        th = (thumbs.get("medium") or thumbs.get("high") or thumbs.get("default") or {}).get("url") or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+        items.append({
+            "video_id": vid,
+            "url": f"https://www.youtube.com/watch?v={vid}",
+            "title": _html.unescape(sn.get("title") or "")[:120],
+            "channel": _html.unescape(sn.get("channelTitle") or "")[:100],
+            "thumbnail": th,
+        })
+    return {"configured": True, "items": items}
+
+@app.post("/api/youtube/resolve")
+def youtube_resolve(b: dict, request: Request):
+    limit("ytres:" + request.client.host, 30, 300)
+    url = str(b.get("url") or "").strip()
+    vid = _yt_id(url)
+    if not vid:
+        raise HTTPException(400, "Link YouTube không hợp lệ.")
+    canonical = f"https://www.youtube.com/watch?v={vid}"
+    title, channel = "", ""
+    thumb = f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+    try:
+        oe = "https://www.youtube.com/oembed?url=" + urllib.parse.quote(canonical, safe="") + "&format=json"
+        req = urllib.request.Request(oe, headers={"Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=6) as resp:
+            info = json.loads(resp.read().decode("utf-8"))
+            title = str(info.get("title") or "")[:120]
+            channel = str(info.get("author_name") or "")[:100]
+            if info.get("thumbnail_url"): thumb = str(info["thumbnail_url"])[:500]
+    except Exception:
+        pass
+    return {"ok": True, "video_id": vid, "url": canonical, "title": title, "channel": channel, "thumbnail": thumb}
+
+@app.post("/api/drive/resolve")
+def drive_resolve(b: dict):
+    url = str(b.get("url") or "").strip()
+    fid = _drive_id(url)
+    if not fid:
+        raise HTTPException(400, "Link Google Drive không hợp lệ (cần dạng drive.google.com/file/d/...).")
+    return {
+        "ok": True,
+        "file_id": fid,
+        "url": f"https://drive.google.com/file/d/{fid}/view",
+        "preview_url": f"https://drive.google.com/file/d/{fid}/preview",
+        "thumbnail": f"https://drive.google.com/thumbnail?id={fid}&sz=w800",
+        "note": "Hãy đảm bảo tệp trên Drive đã bật quyền: Bất kỳ ai có đường liên kết đều có thể xem.",
+    }
+
+@app.post("/api/open-upload/submit-link")
+def open_upload_submit_link(b: LinkSubmitIn, request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google để gửi nội dung.")
+    limit("openup_link:" + u["email"], 30, 3600)
+    url = b.source_url.strip()
+    if not url.startswith("https://"):
+        raise HTTPException(400, "Liên kết phải bắt đầu bằng https://")
+    eid = b.external_id.strip()
+    tu = b.thumb_url.strip()
+    if b.source_type == "youtube":
+        eid = _yt_id(url) or eid
+        if not eid: raise HTTPException(400, "Link YouTube không hợp lệ.")
+        url = f"https://www.youtube.com/watch?v={eid}"
+        if not tu: tu = f"https://i.ytimg.com/vi/{eid}/hqdefault.jpg"
+    elif b.source_type == "drive":
+        eid = _drive_id(url) or eid
+        if not eid: raise HTTPException(400, "Link Google Drive không hợp lệ.")
+        url = f"https://drive.google.com/file/d/{eid}/view"
+        if not tu: tu = f"https://drive.google.com/thumbnail?id={eid}&sz=w800"
+    now = time.time()
+    q("INSERT INTO submissions(kind,name,title,artist,caption,year,text,file,thumb,video,audio,duration,storage_url,thumb_url,source_type,external_id,created,status,proposed_placements,uploader_email) VALUES(?,?,?,?,?,NULL,'','','','','',?,?,?,?,?,?,'pending','[]',?)",
+      (b.kind, u["name"], b.title.strip(), b.artist.strip(), b.caption.strip(), b.duration, url, tu, b.source_type, eid, now, u["email"]))
+    row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
+    return {"ok": True, "id": row["id"] if row else None, "kind": b.kind, "source_type": b.source_type, "created": now}
+
+@app.post("/api/open-upload/submit-audio")
+async def open_upload_submit_audio(request: Request, title: str = Form(..., min_length=1, max_length=120),
+                                   artist: str = Form("", max_length=100), caption: str = Form("", max_length=300),
+                                   duration: float = Form(0.0), audio: UploadFile = File(...)):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Vui lòng đăng nhập bằng Google để gửi file nhạc.")
+    limit("openup_audio:" + u["email"], 15, 3600)
+    d = await audio.read(MAX_AUDIO + 1)
+    if len(d) > MAX_AUDIO:
+        raise HTTPException(413, "File nhạc tối đa 15 MB.")
+    e = audio_ext(d)
+    if not e:
+        raise HTTPException(400, "Chỉ nhận file âm thanh MP3, WAV, M4A, AAC, OGG hoặc FLAC.")
+    af = save_file(d, e, 1)
+    now = time.time()
+    q("INSERT INTO submissions(kind,name,title,artist,caption,year,text,file,thumb,video,audio,duration,storage_url,thumb_url,source_type,external_id,created,status,proposed_placements,uploader_email) VALUES('music',?,?,?,?,NULL,'','','','',?,?,'','','upload','',?,'pending','[]',?)",
+      (u["name"], title.strip(), artist.strip(), caption.strip(), af, max(0.0, float(duration or 0.0)), now, u["email"]))
+    row = q("SELECT MAX(id) AS id FROM submissions WHERE uploader_email=?", (u["email"],), one=True)
+    return {"ok": True, "id": row["id"] if row else None, "kind": "music", "audio": af, "created": now}
+
 @app.get("/api/open-upload/mine")
 def open_upload_mine(request: Request):
     u = _google_user(request)
     if not u:
         raise HTTPException(401, "Cần đăng nhập Google.")
-    return q("SELECT id,kind,caption,file,thumb,video,duration,storage_url,thumb_url,created,status FROM submissions WHERE uploader_email=? AND kind IN ('photo','video') ORDER BY id DESC LIMIT 40", (u["email"],))
+    return q("SELECT id,kind,title,artist,caption,file,thumb,video,audio,duration,storage_url,thumb_url,source_type,external_id,created,status,reject_reason FROM submissions WHERE uploader_email=? ORDER BY id DESC LIMIT 50", (u["email"],))
+
+@app.delete("/api/open-upload/mine/{i}")
+def open_upload_withdraw(i: int, request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Cần đăng nhập Google.")
+    s = q("SELECT id,file,thumb,video,audio,status FROM submissions WHERE id=? AND uploader_email=?", (i, u["email"]), one=True)
+    if not s or s["status"] != "pending":
+        raise HTTPException(404, "Chỉ có thể rút bài đang chờ duyệt.")
+    for k in ("file", "thumb", "video", "audio"):
+        drop_file(s.get(k))
+    q("DELETE FROM submissions WHERE id=?", (i,))
+    return {"ok": True}
 
 @app.get("/api/admin/submissions")
 def admin_subs(_=Depends(admin)):
-    rows = q("SELECT id,kind,name,title,caption,year,text,file,thumb,video,duration,storage_url,thumb_url,created,proposed_placements,uploader_email FROM submissions WHERE status='pending' ORDER BY id")
+    rows = q("SELECT id,kind,name,title,artist,caption,year,text,file,thumb,video,audio,duration,storage_url,thumb_url,source_type,external_id,created,proposed_placements,uploader_email FROM submissions WHERE status='pending' ORDER BY id")
     for r in rows:
         try: r["proposed_placements"] = json.loads(r.get("proposed_placements") or "[]")
         except Exception: r["proposed_placements"] = []
@@ -1082,25 +1289,42 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
         if raw: body = json.loads(raw)
     except Exception:
         body = None
-    if s["kind"] in ("photo", "video"):
+    b = body if isinstance(body, dict) else {}
+    ed_title = (str(b.get("title") or "").strip() or s.get("title") or "").strip()
+    ed_artist = (str(b.get("artist") or "").strip() or s.get("artist") or "").strip()
+    ed_cap = (str(b.get("caption")).strip() if "caption" in b and b.get("caption") is not None else (s.get("caption") or "")).strip()
+
+    if s["kind"] == "music":
+        if s.get("audio"): q("UPDATE files SET secret=0 WHERE name=?", (s["audio"],))
+        if s.get("thumb"): q("UPDATE files SET secret=0 WHERE name=?", (s["thumb"],))
+        in_pl = 1 if b.get("in_playlist", True) else 0
+        pl_name = str(b.get("playlist_name") or "Nhạc của lớp").strip()[:60] or "Nhạc của lớp"
+        q("INSERT INTO tracks(title,artist,audio,cover,link,source_type,external_id,thumb_url,duration,in_playlist,playlist_name,submitted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+          (ed_title or ("Bài hát từ " + s["name"]), ed_artist or s["name"], s.get("audio") or None, s.get("thumb") or None,
+           s.get("storage_url") or "", s.get("source_type") or ("upload" if s.get("audio") else "external"),
+           s.get("external_id") or "", s.get("thumb_url") or "", float(s.get("duration") or 0.0), in_pl, pl_name, s["name"]))
+    elif s["kind"] in ("photo", "video"):
         for nm in (s.get("file"), s.get("thumb"), s.get("video")):
             if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
-        file_ref = s.get("thumb_url") or s.get("storage_url") if (s["kind"] == "photo" and s.get("storage_url")) else (s.get("file") or s.get("thumb_url") or "")
-        if s["kind"] == "photo" and s.get("storage_url"):
+        st_type = s.get("source_type") or "upload"
+        file_ref = s.get("file") or s.get("thumb_url") or s.get("storage_url") or ""
+        if s["kind"] == "photo" and st_type == "drive" and s.get("thumb_url"):
+            file_ref = s["thumb_url"]
+        elif s["kind"] == "photo" and s.get("storage_url") and not s.get("file"):
             file_ref = s["storage_url"]
         thumb_ref = s.get("thumb") or s.get("thumb_url") or None
         vid_ref = (s.get("video") or s.get("storage_url") or None) if s["kind"] == "video" else None
         if s["kind"] == "video" and not file_ref:
             file_ref = thumb_ref or ""
         lbl = "Video của " if s["kind"] == "video" else "Ảnh của "
-        q("INSERT INTO memories(title,category,year,file,caption,thumb,video,duration,secret) VALUES(?,?,?,?,?,?,?,?,0)",
-          (s["title"] or lbl + s["name"], "Đóng góp", s["year"] or date.today().year, file_ref,
-           (s["caption"] + " · " if s["caption"] else "") + "gửi bởi " + s["name"], thumb_ref, vid_ref, float(s.get("duration") or 0.0)))
+        q("INSERT INTO memories(title,category,year,file,caption,thumb,video,duration,source_type,external_id,secret) VALUES(?,?,?,?,?,?,?,?,?,?,0)",
+          (ed_title or lbl + s["name"], "Đóng góp", s["year"] or date.today().year, file_ref,
+           (ed_cap + " · " if ed_cap else "") + "gửi bởi " + s["name"], thumb_ref, vid_ref, float(s.get("duration") or 0.0), st_type, s.get("external_id") or ""))
         mid_row = q("SELECT MAX(id) AS id FROM memories", one=True)
         mid = mid_row["id"] if mid_row else None
         if mid and s["kind"] == "photo":
-            if isinstance(body, dict) and "placements" in body:
-                pls = _clean_proposed_placements(json.dumps(body.get("placements") or []))
+            if "placements" in b:
+                pls = _clean_proposed_placements(json.dumps(b.get("placements") or []))
             else:
                 try: pls = json.loads(s.get("proposed_placements") or "[]")
                 except Exception: pls = []
@@ -1116,14 +1340,24 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
                         q("DELETE FROM photo_placements WHERE id=?", (old["id"],))
                 q("INSERT INTO photo_placements(memory_id,slot_id,ord,focal_x,focal_y,zoom) VALUES(?,?,?,?,?,?)",
                   (mid, sid, int(p.get("ord") or 0), float(p.get("focal_x") or 50), float(p.get("focal_y") or 50), float(p.get("zoom") or 1.0)))
-    else: q("INSERT INTO stories(text,author,kind,secret) VALUES(?,?,?,0)", (s["text"], s["name"], "story"))
-    q("DELETE FROM submissions WHERE id=?", (i,)); return {"ok": True}
+    else:
+        q("INSERT INTO stories(text,author,kind,secret) VALUES(?,?,?,0)", (s["text"], s["name"], "story"))
+    q("UPDATE submissions SET status='approved' WHERE id=?", (i,))
+    return {"ok": True}
 
 @app.post("/api/admin/submissions/{i}/reject")
-def reject_sub(i: int, _=Depends(admin)):
-    s = q("SELECT file,thumb,video FROM submissions WHERE id=?", (i,), one=True)
-    if s: drop_file(s.get("file")); drop_file(s.get("thumb")); drop_file(s.get("video"))
-    q("DELETE FROM submissions WHERE id=?", (i,)); return {"ok": True}
+async def reject_sub(i: int, request: Request, _=Depends(admin)):
+    reason = ""
+    try:
+        raw = await request.body()
+        if raw: reason = str(json.loads(raw).get("reason") or "").strip()[:200]
+    except Exception:
+        pass
+    s = q("SELECT file,thumb,video,audio FROM submissions WHERE id=?", (i,), one=True)
+    if s:
+        for k in ("file", "thumb", "video", "audio"): drop_file(s.get(k))
+    q("UPDATE submissions SET status='rejected', reject_reason=?, file='', thumb='', video='', audio='' WHERE id=?", (reason, i))
+    return {"ok": True}
 
 @app.get("/healthz")
 def healthz(): return {"ok": True}
@@ -1133,7 +1367,7 @@ def get_upload(name: str, request: Request):
     r = q("SELECT data,ctype,secret FROM files WHERE name=?", (name,), one=True)
     if r and r.get("secret") and not is_member(request):
         u = _google_user(request)
-        own = u and q("SELECT 1 FROM submissions WHERE uploader_email=? AND (file=? OR thumb=? OR video=?)", (u["email"], name, name, name), one=True)
+        own = u and q("SELECT 1 FROM submissions WHERE uploader_email=? AND (file=? OR thumb=? OR video=? OR audio=?)", (u["email"], name, name, name, name), one=True)
         if not own:
             raise HTTPException(404, "Không tìm thấy tệp.")
     if r:

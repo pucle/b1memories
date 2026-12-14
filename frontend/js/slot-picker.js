@@ -3,8 +3,10 @@
    No inline styles/handlers (CSP safe). */
 (()=>{
   'use strict';
-  const API=(typeof window.B1_API==='string')?window.B1_API:'';
+  const isLocal=(location.hostname==='127.0.0.1'||location.hostname==='localhost');
+  const API=isLocal?'':((typeof window.API_BASE==='string'&&window.API_BASE)?window.API_BASE:(typeof window.B1_API==='string'?window.B1_API:'')).replace(/\/$/,'');
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,Number(v)||0));
+  function admTok(){try{return localStorage.getItem('adm-token')||''}catch(e){return ''}}
 
   function h(tag,props,...kids){
     const el=document.createElement(tag);
@@ -23,15 +25,23 @@
 
   function mediaUrl(path){
     if(!path)return '';
-    if(/^https?:\/\//.test(path)||path.startsWith('/'))return path;
-    return '/'+path;
+    const s=String(path);
+    if(/^https?:\/\/|^blob:|^data:/.test(s))return s;
+    if(s.startsWith('/uploads/')){
+      const t=admTok();
+      return API+s+(t?'?t='+encodeURIComponent(t):'');
+    }
+    if(s.startsWith('/'))return s;
+    const t=admTok();
+    return API+'/uploads/'+s+(t?'?t='+encodeURIComponent(t):'');
   }
 
   async function req(path,opt={}){
-    const headers=Object.assign({'X-Requested-With':'fetch'},opt.headers||{});
+    const tok=admTok();
+    const headers=Object.assign({'X-Requested-With':'fetch'},tok?{'Authorization':'Bearer '+tok}:{},opt.headers||{});
     let body=opt.body;
     if(opt.json!==undefined){headers['Content-Type']='application/json';body=JSON.stringify(opt.json)}
-    const res=await fetch(API+'/api'+path,{method:opt.method||'GET',headers,body,credentials:'include'});
+    const res=await fetch(API+'/api'+path,{method:opt.method||'GET',headers,body,credentials:API?'include':'same-origin'});
     const ct=res.headers.get('content-type')||'';
     const data=ct.includes('json')?await res.json():await res.text();
     if(!res.ok)throw new Error((data&&data.detail)||res.statusText||'Lỗi '+res.status);

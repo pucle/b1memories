@@ -450,41 +450,256 @@ async function loadMine(){
     mineSec.hidden=false;
     for(const item of list){
       const card=document.createElement('figure');
-      card.className='up-mine-card';
+      card.className='up-mine-card is-st-'+(item.status||'pending');
       const wrap=document.createElement('div');
       wrap.className='up-mine-media';
-      const img=document.createElement('img');
-      img.alt=item.caption||(item.kind==='video'?'Video đã gửi':'Ảnh đã gửi');
-      img.loading='lazy';
       const srcRef=item.thumb_url||item.thumb||item.file||item.storage_url;
-      const u=mediaUrl(srcRef);
-      if(u&&gToken&&!(/^https?:\/\//.test(srcRef))){
-        fetch(u,{headers:hdrs(),credentials:API?'include':'same-origin'})
-          .then(r=>r.ok?r.blob():null)
-          .then(b=>{if(b)img.src=URL.createObjectURL(b)})
-          .catch(()=>{});
-      }else if(u){
-        img.src=u;
+      if(srcRef&&item.kind!=='music'||(item.thumb_url||item.thumb)){
+        const img=document.createElement('img');
+        img.alt=item.title||item.caption||'Đã gửi';
+        img.loading='lazy';
+        const u=mediaUrl(srcRef);
+        if(u&&gToken&&!(/^https?:\/\//.test(srcRef))){
+          fetch(u,{headers:hdrs(),credentials:API?'include':'same-origin'})
+            .then(r=>r.ok?r.blob():null)
+            .then(b=>{if(b)img.src=URL.createObjectURL(b)})
+            .catch(()=>{});
+        }else if(u){
+          img.src=u;
+        }
+        wrap.append(img);
+      }else{
+        const ph=document.createElement('div');
+        ph.className='up-mine-music-ph';
+        ph.textContent='♪ NHẠC';
+        wrap.append(ph);
       }
-      wrap.append(img);
-      if(item.kind==='video'){
+      if(item.kind==='video'||item.kind==='music'){
         const vb=document.createElement('span');
         vb.className='vid-dur-badge';
-        vb.textContent='▶ '+(item.duration?fmtDur(item.duration):'VIDEO');
+        vb.textContent=(item.kind==='music'?'♪ ':'▶ ')+(item.duration?fmtDur(item.duration):(item.source_type==='youtube'?'YOUTUBE':item.kind.toUpperCase()));
         wrap.append(vb);
       }
+      const stMap={pending:'Chờ duyệt',approved:'Đã duyệt',rejected:'Từ chối'};
+      const stBadge=document.createElement('span');
+      stBadge.className='up-st-pill st-'+(item.status||'pending');
+      stBadge.textContent=stMap[item.status]||'Chờ duyệt';
+      wrap.append(stBadge);
+
       const cap=document.createElement('figcaption');
       const p=document.createElement('p');
-      p.textContent=item.caption||'Không có chú thích';
+      p.textContent=item.title||item.caption||(item.kind==='music'?'Đề xuất nhạc':'Không có chú thích');
       const sm=document.createElement('small');
-      sm.textContent=(item.kind==='video'?'Video · ':'Ảnh · ')+fmtDate(item.created)+' · Chờ duyệt';
+      const kLbl=item.kind==='video'?'Video':item.kind==='music'?'Nhạc':'Ảnh';
+      sm.textContent=kLbl+(item.source_type&&item.source_type!=='upload'?' ('+item.source_type+')':'')+' · '+fmtDate(item.created);
       cap.append(p,sm);
+      if(item.status==='rejected'&&item.reject_reason){
+        const rs=document.createElement('small');
+        rs.className='up-rej-reason';
+        rs.textContent='Lý do: '+item.reject_reason;
+        cap.append(rs);
+      }
+      if(item.status==='pending'){
+        const wd=document.createElement('button');
+        wd.type='button';wd.className='link-pen up-wd-btn';wd.textContent='Rút bài';
+        wd.addEventListener('click',async()=>{
+          try{await apiJson('/open-upload/mine/'+item.id,{method:'DELETE'});loadMine()}catch(e){}
+        });
+        cap.append(wd);
+      }
       card.append(wrap,cap);
       mineGrid.append(card);
     }
   }catch(e){
     mineSec.hidden=true;
   }
+}
+
+// =========================================================================
+// TABS CỘNG ĐỒNG: NHẠC (YOUTUBE SEARCH / LINK / AUDIO) & LINK GOOGLE DRIVE
+// =========================================================================
+const tabBtns=Array.from(document.querySelectorAll('[data-up-tab]'));
+const panels=Array.from(document.querySelectorAll('[data-up-panel]'));
+tabBtns.forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.upTab;
+  tabBtns.forEach(x=>{const on=x===b;x.classList.toggle('is-on',on);x.setAttribute('aria-selected',String(on))});
+  panels.forEach(p=>{p.hidden=p.dataset.upPanel!==k});
+}));
+
+// Tab 2: Tìm kiếm YouTube + Dán link YouTube + Tải file âm thanh hợp pháp
+const ytQ=$('#up-yt-q'),ytBtn=$('#up-yt-search-btn'),ytRes=$('#up-yt-results'),
+      ytUrl=$('#up-yt-url'),ytPrev=$('#up-yt-preview'),ytThumb=$('#up-yt-thumb'),
+      ytPTitle=$('#up-yt-ptitle'),ytPChan=$('#up-yt-pchan'),
+      mForm=$('#up-music-form'),mAudio=$('#up-audio-file'),mTitle=$('#up-m-title'),
+      mArtist=$('#up-m-artist'),mCap=$('#up-m-cap'),mRights=$('#up-m-rights'),mMsg=$('#up-music-msg');
+let selectedYt=null;
+
+function applyYtSelection(it){
+  selectedYt=it;
+  if(ytUrl)ytUrl.value=it.url||'';
+  if(mTitle&&!mTitle.value)mTitle.value=it.title||'';
+  if(mArtist&&!mArtist.value)mArtist.value=it.channel||'';
+  if(ytPrev){
+    ytThumb.src=it.thumbnail||'';
+    ytPTitle.textContent=it.title||it.url;
+    ytPChan.textContent=it.channel||'YouTube';
+    ytPrev.hidden=false;
+  }
+}
+
+if(ytBtn&&ytQ){
+  const doYtSearch=async()=>{
+    const q=ytQ.value.trim();if(!q)return;
+    ytBtn.disabled=true;ytRes.hidden=false;ytRes.innerHTML='<p class="up-note">Đang tìm kiếm trên YouTube…</p>';
+    try{
+      const r=await apiJson('/youtube/search?q='+encodeURIComponent(q));
+      ytRes.innerHTML='';
+      if(!r.configured){
+        ytRes.innerHTML='<p class="up-warn">'+(r.message||'Chưa cấu hình YouTube API Key — hãy dán trực tiếp link YouTube vào ô bên dưới.')+'</p>';
+      }else if(!r.items||!r.items.length){
+        ytRes.innerHTML='<p class="up-note">Không tìm thấy kết quả phù hợp.</p>';
+      }else{
+        r.items.forEach(it=>{
+          const row=document.createElement('button');
+          row.type='button';row.className='up-yt-item';
+          row.innerHTML='';
+          const im=document.createElement('img');im.src=it.thumbnail;im.alt='';
+          const tx=document.createElement('div');
+          const b=document.createElement('strong');b.textContent=it.title;
+          const sp=document.createElement('span');sp.textContent=it.channel;
+          tx.append(b,sp);row.append(im,tx);
+          row.addEventListener('click',()=>{
+            if(mTitle)mTitle.value=it.title||'';
+            if(mArtist)mArtist.value=it.channel||'';
+            applyYtSelection(it);
+            ytRes.hidden=true;
+          });
+          ytRes.append(row);
+        });
+      }
+    }catch(err){
+      ytRes.innerHTML='<p class="up-warn">'+err.message+'</p>';
+    }
+    ytBtn.disabled=false;
+  };
+  ytBtn.addEventListener('click',doYtSearch);
+  ytQ.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();doYtSearch()}});
+}
+
+if(ytUrl){
+  ytUrl.addEventListener('change',async()=>{
+    const u=ytUrl.value.trim();
+    if(!u){selectedYt=null;if(ytPrev)ytPrev.hidden=true;return}
+    if(/youtu(\.be|be\.com)/i.test(u)){
+      try{
+        const r=await apiJson('/youtube/resolve',{method:'POST',json:{url:u}});
+        applyYtSelection(r);
+      }catch(e){mMsg.textContent=e.message}
+    }
+  });
+}
+
+if(mAudio){
+  mAudio.addEventListener('change',()=>{
+    const f=mAudio.files&&mAudio.files[0];if(!f)return;
+    if(mTitle&&!mTitle.value)mTitle.value=f.name.replace(/\.[^.]+$/,'');
+    selectedYt=null;if(ytPrev)ytPrev.hidden=true;if(ytUrl)ytUrl.value='';
+  });
+}
+
+if(mForm){
+  mForm.addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(mRights&&!mRights.checked){mMsg.textContent='Vui lòng xác nhận quyền chia sẻ nội dung.';return}
+    const f=mAudio&&mAudio.files&&mAudio.files[0];
+    const u=ytUrl?ytUrl.value.trim():'';
+    if(!f&&!u){mMsg.textContent='Hãy chọn 1 bài YouTube, dán link YouTube, hoặc chọn file âm thanh.';return}
+    mMsg.textContent='Đang gửi đề xuất nhạc…';
+    try{
+      if(f){
+        const fd=new FormData();
+        fd.set('audio',f);
+        fd.set('title',mTitle.value.trim());
+        fd.set('artist',mArtist.value.trim());
+        fd.set('caption',mCap.value.trim());
+        await apiJson('/open-upload/submit-audio',{method:'POST',body:fd});
+      }else{
+        const isYt=/youtu(\.be|be\.com)/i.test(u);
+        const isDr=/drive\.google\.com/i.test(u);
+        await apiJson('/open-upload/submit-link',{
+          method:'POST',
+          json:{
+            kind:'music',
+            source_type:isYt?'youtube':(isDr?'drive':'external'),
+            source_url:u,
+            external_id:(selectedYt&&selectedYt.video_id)||'',
+            title:mTitle.value.trim(),
+            artist:mArtist.value.trim(),
+            caption:mCap.value.trim(),
+            thumb_url:(selectedYt&&selectedYt.thumbnail)||''
+          }
+        });
+      }
+      mForm.reset();selectedYt=null;if(ytPrev)ytPrev.hidden=true;
+      mMsg.textContent='Đã gửi đề xuất nhạc cho quản trị viên duyệt! Cảm ơn bạn.';
+      loadMine();
+    }catch(err){
+      mMsg.textContent=err.message;
+    }
+  });
+}
+
+// Tab 3: Link Google Drive / YouTube cho Ảnh, Video, Nhạc
+const lForm=$('#up-link-form'),lUrl=$('#up-l-url'),lKind=$('#up-l-kind'),lTitle=$('#up-l-title'),
+      lCap=$('#up-l-cap'),lPrev=$('#up-l-preview'),lThumb=$('#up-l-thumb'),lSrc=$('#up-l-source'),lNote=$('#up-l-note'),lMsg=$('#up-link-msg');
+let resolvedLink=null;
+
+if(lUrl){
+  lUrl.addEventListener('change',async()=>{
+    const u=lUrl.value.trim();resolvedLink=null;if(lPrev)lPrev.hidden=true;
+    if(!u)return;
+    try{
+      if(/drive\.google\.com/i.test(u)){
+        const r=await apiJson('/drive/resolve',{method:'POST',json:{url:u}});
+        resolvedLink={source_type:'drive',external_id:r.file_id,source_url:r.url,thumb_url:r.thumbnail};
+        lThumb.src=r.thumbnail;lSrc.textContent='Google Drive · ID '+r.file_id.slice(0,12)+'…';
+        lNote.textContent=r.note;lPrev.hidden=false;
+      }else if(/youtu(\.be|be\.com)/i.test(u)){
+        const r=await apiJson('/youtube/resolve',{method:'POST',json:{url:u}});
+        resolvedLink={source_type:'youtube',external_id:r.video_id,source_url:r.url,thumb_url:r.thumbnail};
+        lThumb.src=r.thumbnail;lSrc.textContent='YouTube · '+(r.title||r.video_id);
+        lNote.textContent=r.channel||'YouTube';lPrev.hidden=false;
+        if(lTitle&&!lTitle.value)lTitle.value=r.title||'';
+        if(lKind)lKind.value='video';
+      }
+    }catch(err){lMsg.textContent=err.message}
+  });
+}
+
+if(lForm){
+  lForm.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const u=lUrl.value.trim();if(!u)return;
+    lMsg.textContent='Đang gửi liên kết…';
+    try{
+      const isDr=/drive\.google\.com/i.test(u),isYt=/youtu(\.be|be\.com)/i.test(u);
+      await apiJson('/open-upload/submit-link',{
+        method:'POST',
+        json:{
+          kind:lKind.value,
+          source_type:(resolvedLink&&resolvedLink.source_type)||(isDr?'drive':(isYt?'youtube':'external')),
+          source_url:(resolvedLink&&resolvedLink.source_url)||u,
+          external_id:(resolvedLink&&resolvedLink.external_id)||'',
+          title:lTitle.value.trim(),
+          caption:lCap.value.trim(),
+          thumb_url:(resolvedLink&&resolvedLink.thumb_url)||''
+        }
+      });
+      lForm.reset();resolvedLink=null;if(lPrev)lPrev.hidden=true;
+      lMsg.textContent='Đã gửi liên kết vào hàng chờ duyệt!';
+      loadMine();
+    }catch(err){lMsg.textContent=err.message}
+  });
 }
 
 function showSignedIn(user){

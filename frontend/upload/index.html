@@ -54,7 +54,14 @@
           <button class="link-pen" id="up-logout" type="button">Đăng xuất</button>
         </div>
 
-        <form class="raw-form up-card" id="up-form">
+        <div class="up-tabs" role="tablist" aria-label="Loại nội dung đóng góp">
+          <button class="up-tab is-on" type="button" role="tab" aria-selected="true" data-up-tab="media">Ảnh &amp; Video</button>
+          <button class="up-tab" type="button" role="tab" aria-selected="false" data-up-tab="music">Đề xuất Nhạc</button>
+          <button class="up-tab" type="button" role="tab" aria-selected="false" data-up-tab="link">Link Drive / YouTube</button>
+        </div>
+
+        <!-- TAB 1: ẢNH & VIDEO TRỰC TIẾP -->
+        <form class="raw-form up-card" id="up-form" data-up-panel="media">
           <h2 class="lt-form-h">Tải ảnh &amp; video lên kho</h2>
           <div class="ctb-file-wrap">
             <span class="ctb-file-lbl">Ảnh (JPG, PNG, WebP ≤ 6 MB) · Video (MP4, MOV, WebM ≤ 50 MB, hỗ trợ nén trước khi gửi)</span>
@@ -72,6 +79,71 @@
             <button class="btn-ink" id="up-submit" type="submit" disabled>Gửi vào kho</button>
             <button class="link-pen" id="up-retry" type="button" hidden>Thử lại mục lỗi</button>
             <span class="msg" id="up-msg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <!-- TAB 2: ĐỀ XUẤT NHẠC (YOUTUBE SEARCH / LINK YOUTUBE / UPLOAD AUDIO HỢP PHÁP) -->
+        <div class="up-card" id="up-music-panel" data-up-panel="music" hidden>
+          <h2 class="lt-form-h">Đề xuất bài hát cho lớp</h2>
+          <p class="up-note">Tìm bài hát trên YouTube, dán link YouTube, hoặc tải file âm thanh hợp pháp bạn sở hữu. Quản trị viên sẽ duyệt và thêm vào playlist của lớp.</p>
+
+          <div class="up-yt-search-row">
+            <input id="up-yt-q" type="text" maxlength="100" placeholder="Tìm tên bài hát hoặc ca sĩ trên YouTube…">
+            <button class="btn-ink" id="up-yt-search-btn" type="button">Tìm YouTube</button>
+          </div>
+          <div class="up-yt-results" id="up-yt-results" hidden></div>
+
+          <form class="raw-form up-subform" id="up-music-form">
+            <label>Link YouTube (hoặc để trống nếu tải file âm thanh bên dưới)
+              <input id="up-yt-url" type="url" maxlength="400" placeholder="https://www.youtube.com/watch?v=...">
+            </label>
+            <div class="up-yt-preview" id="up-yt-preview" hidden>
+              <img id="up-yt-thumb" src="" alt="">
+              <div>
+                <strong id="up-yt-ptitle"></strong>
+                <span id="up-yt-pchan"></span>
+              </div>
+            </div>
+            <label>Hoặc chọn file âm thanh hợp pháp (MP3, WAV, M4A, AAC, OGG, FLAC · ≤ 15 MB)
+              <input id="up-audio-file" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,audio/flac,.mp3,.wav,.m4a,.aac,.ogg,.flac">
+            </label>
+            <label>Tên bài hát<input id="up-m-title" type="text" maxlength="120" required placeholder="Tên bài hát"></label>
+            <label>Nghệ sĩ / Ca sĩ<input id="up-m-artist" type="text" maxlength="100" placeholder="Tên ca sĩ hoặc kênh"></label>
+            <label>Lời nhắn kỷ niệm (không bắt buộc)<input id="up-m-cap" type="text" maxlength="300" placeholder="Bài này gắn với kỷ niệm nào của lớp?"></label>
+            <label class="up-chk"><input id="up-m-rights" type="checkbox" checked> <span>Tôi xác nhận nội dung phù hợp và tôn trọng bản quyền khi chia sẻ cho lớp.</span></label>
+            <div class="gb-form-act">
+              <button class="btn-ink" id="up-music-submit" type="submit">Gửi đề xuất nhạc</button>
+              <span class="msg" id="up-music-msg" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
+
+        <!-- TAB 3: LINK GOOGLE DRIVE / NGUỒN NGOÀI -->
+        <form class="raw-form up-card" id="up-link-form" data-up-panel="link" hidden>
+          <h2 class="lt-form-h">Gửi link Google Drive / YouTube</h2>
+          <p class="up-note">Dán liên kết Google Drive (ảnh, video, âm thanh) hoặc YouTube video — hệ thống tự nhận diện và lưu liên kết gốc mà không cần tải lại file nặng.</p>
+          <label>Liên kết (https://...)
+            <input id="up-l-url" type="url" maxlength="500" required placeholder="https://drive.google.com/file/d/... hoặc https://youtu.be/...">
+          </label>
+          <div class="up-yt-preview" id="up-l-preview" hidden>
+            <img id="up-l-thumb" src="" alt="">
+            <div>
+              <strong id="up-l-source"></strong>
+              <span id="up-l-note"></span>
+            </div>
+          </div>
+          <label>Loại nội dung
+            <select id="up-l-kind">
+              <option value="photo">Ảnh</option>
+              <option value="video">Video</option>
+              <option value="music">Nhạc / Âm thanh</option>
+            </select>
+          </label>
+          <label>Tiêu đề<input id="up-l-title" type="text" maxlength="120" placeholder="Tiêu đề ngắn"></label>
+          <label>Chú thích (không bắt buộc)<input id="up-l-cap" type="text" maxlength="300" placeholder="Ghi chú thêm"></label>
+          <div class="gb-form-act">
+            <button class="btn-ink" id="up-link-submit" type="submit">Gửi liên kết</button>
+            <span class="msg" id="up-link-msg" role="status" aria-live="polite"></span>
           </div>
         </form>
 
