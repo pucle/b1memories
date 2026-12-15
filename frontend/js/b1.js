@@ -657,8 +657,27 @@ async function projector(list,set){
 }
 
 function profile(m){
-  let d=$('#prof');if(!d){d=h('dialog',{id:'prof'});document.body.append(d);d.onclick=e=>{if(e.target===d)d.close()}}
-  d.replaceChildren(h('div',{},h('h3',{},m.name),...(m.photo?[h('p',{},h('img',{src:up(m.photo,m),alt:m.name,width:240}))]:[]),...(m.nick?[h('p',{},m.nick)]:[]),...(m.quote?[h('p',{},'“'+m.quote+'”')]:[]),mkHandNav('close','Đóng',()=>d.close())));
+  let d=$('#prof');if(!d){d=h('dialog',{id:'prof',className:'prof-dlg'});document.body.append(d);d.onclick=e=>{if(e.target===d)d.close()}}
+  const roleLbl=m.role==='teacher'?'Thầy / Cô':'Học sinh B1K40';
+  const body=h('div',{className:'prof-card'},
+    h('div',{className:'prof-head'},
+      h('span',{className:'prof-kicker'},'B1K40 · HỒ SƠ THÀNH VIÊN'),
+      mkHandNav('close','Đóng',()=>d.close())
+    ),
+    h('div',{className:'prof-grid'},
+      ...(m.photo?[h('figure',{className:'prof-photo'},h('img',{src:up(m.photo,m),alt:m.name}))]:[]),
+      h('div',{className:'prof-info'},
+        h('h3',{className:'prof-name'},m.name),
+        ...(m.nick?[h('p',{className:'prof-nick'},'Biệt danh: ',h('strong',{},m.nick))]:[]),
+        h('p',{className:'prof-role'},'Vai trò: '+roleLbl+(m.intro?' · '+m.intro:'')),
+        ...(m.quote?[h('blockquote',{className:'prof-quote'},'“'+m.quote+'”')]:[]),
+        ...(m.fun?[h('p',{className:'prof-fun'},m.fun)]:[])
+      )
+    )
+  );
+  const dl=renderDriveLinksEl(m.drive_links,'');
+  if(dl)body.append(dl);
+  d.replaceChildren(body);
   d.showModal();
 }
 
@@ -1217,23 +1236,127 @@ const PAGES={
     const all=[...CLASS_PHOTOS,...apiMem];
     renderAllSlots(apiMem,all);
     bindPhotoClicks(all);
-    const list=$('#cast-list'),wrap=$('#cast-roster-wrap'),note=$('#cast-meta'),adm=$('#cast-admin-link');
+    const list=$('#cast-list'),emptyEl=$('#cast-empty'),note=$('#cast-meta'),adm=$('#cast-admin-link');
+    const searchIn=$('#cast-search'),toolbar=$('#cast-toolbar');
+    if(toolbar)enhanceButtons(toolbar);
     if(adm&&me&&me.admin)adm.hidden=false;
-    const renderRoster=arr=>{
-      if(list&&arr.length){
-        if(wrap)wrap.hidden=false;
-        if(note)note.textContent=arr.length+' thành viên';
-        list.replaceChildren(...arr.map((m,i)=>h('li',{className:'zine-row m-rise'},
-          h('span',{className:'zine-row-no'},String(i+1).padStart(2,'0')),
-          h('button',{type:'button',onclick:()=>profile(m)},h('span',{className:'zine-row-title'},m.name)),
-          h('span',{className:'zine-row-no'},m.nick||'')
-        )));
-        if(window.B1Motion)window.B1Motion.refresh();
-      }else if(wrap){
-        wrap.hidden=true;
+
+    // Custom handcrafted SVG builders (DNA: lqddn-gate.svg + phuong-branch.svg + BAKED_UL)
+    const mkSvgNode=(htmlStr)=>{const d=document.createElement('div');d.innerHTML=htmlStr.trim();return d.firstElementChild};
+    const mkWashiTape=()=>mkSvgNode(`<svg class="cast-tape-svg" viewBox="0 0 116 26" aria-hidden="true">
+      <path d="M4 3 L12 1 L110 2 L114 7 L111 13 L115 20 L108 24 L8 25 L2 19 L5 12 Z" fill="#e9dac0" fill-opacity=".86" stroke="#c8b496" stroke-width="1"/>
+      <path d="M16 9 L96 8 M22 16 L88 15" stroke="#c4ad8c" stroke-width=".7" stroke-opacity=".45" stroke-dasharray="6 4"/>
+    </svg>`);
+    const mkFlaskPlaceholder=()=>mkSvgNode(`<svg class="cast-flask-svg" viewBox="0 0 180 170" fill="none" aria-hidden="true">
+      <path d="M18 28 H162 M18 148 H162" stroke="#d4c5b0" stroke-width="1" stroke-dasharray="4 4"/>
+      <path d="M74 34 H106 M80 34 V66 L50 124 A10 10 0 0 0 59 138 H121 A10 10 0 0 0 130 124 L100 66 V34" stroke="#1f1715" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="#fbf7f0"/>
+      <path d="M58 112 C72 104 86 118 102 108 C110 103 118 107 123 113 L127 124 A8 8 0 0 1 120 135 H60 A8 8 0 0 1 53 124 Z" fill="#9e1b1e" fill-opacity=".85"/>
+      <path d="M62 114 C75 108 90 119 106 110 C112 107 118 109 122 114" stroke="#c96a4b" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="80" cy="122" r="3.5" fill="#f8f2e7" fill-opacity=".75"/>
+      <circle cx="96" cy="118" r="2.5" fill="#f8f2e7" fill-opacity=".8"/>
+      <circle cx="89" cy="96" r="4" stroke="#5b8fa8" stroke-width="1.6"/>
+      <circle cx="96" cy="81" r="2.8" stroke="#5b8fa8" stroke-width="1.5"/>
+      <circle cx="86" cy="52" r="3.2" fill="#5b8fa8" fill-opacity=".45"/>
+      <path d="M90 12 V22 M76 18 L81 24 M104 18 L99 24" stroke="#c96a4b" stroke-width="1.8" stroke-linecap="round"/>
+      <path d="M138 62 C132 54 139 44 148 48 C154 51 150 61 142 64 Z" fill="#D62828" fill-opacity=".82"/>
+      <path d="M36 74 C31 68 36 59 44 62 C49 64 46 72 39 75 Z" fill="#c96a4b" fill-opacity=".78"/>
+      <path d="M134 94 L148 94 M141 87 L141 101" stroke="#5b8fa8" stroke-width="1.6" stroke-linecap="round"/>
+    </svg>`);
+    const mkElemStamp=(code,noStr,isTeacher)=>mkSvgNode(`<svg class="cast-elem-svg" viewBox="0 0 68 68" fill="none" aria-hidden="true">
+      <path d="M2 2 H56 L66 12 V66 H2 Z" fill="#f4ede2" stroke="#1f1715" stroke-width="1.6"/>
+      <path d="M6 6 H54 L62 14 V62 H6 Z" stroke="#9e1b1e" stroke-width=".9" stroke-dasharray="3 2"/>
+      <text x="10" y="18" fill="#5b8fa8" font-family="IBM Plex Mono, monospace" font-size="8.5" font-weight="700">[${code}]</text>
+      <text x="34" y="42" text-anchor="middle" fill="#9e1b1e" font-family="Oswald, sans-serif" font-size="20" font-weight="700">K40</text>
+      <text x="34" y="55" text-anchor="middle" fill="#1f1715" font-family="IBM Plex Mono, monospace" font-size="7.5" letter-spacing=".8">${isTeacher?'TEACHER':'NO.'+noStr}</text>
+    </svg>`);
+    const mkArchiveStamp=()=>mkSvgNode(`<svg class="cast-stamp-svg" viewBox="0 0 156 32" fill="none" aria-hidden="true">
+      <rect x="1.5" y="1.5" width="153" height="29" stroke="#9e1b1e" stroke-width="1.5" stroke-dasharray="14 2 48 2 34 2"/>
+      <rect x="4.5" y="4.5" width="147" height="23" stroke="#9e1b1e" stroke-width=".8" stroke-opacity=".6"/>
+      <text x="78" y="20" text-anchor="middle" fill="#9e1b1e" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">ĐÃ LƯU TRỮ · B1K40</text>
+    </svg>`);
+    const mkQuoteMark=()=>mkSvgNode(`<svg class="cast-qmark-svg" viewBox="0 0 38 30" fill="none" aria-hidden="true">
+      <path d="M14 4 C7 8 4 14 4 21 C4 25 7 28 11 28 C14.5 28 17 25.5 17 22 C17 18.8 14.8 16.8 12 16.5 C12.5 12.5 15 9.5 18 7 Z M33 4 C26 8 23 14 23 21 C23 25 26 28 30 28 C33.5 28 36 25.5 36 22 C36 18.8 33.8 16.8 31 16.5 C31.5 12.5 34 9.5 37 7 Z" fill="#c96a4b" fill-opacity=".34"/>
+    </svg>`);
+
+    let allPeople=[...apiPpl],curRole='all',curQ='';
+    const renderRoster=(arr)=>{
+      allPeople=[...arr];
+      if(note){
+        note.textContent=allPeople.length?('THPT Chuyên Lê Quý Đôn · '+allPeople.length+' hồ sơ thành viên'):'THPT Chuyên Lê Quý Đôn';
       }
+      const ql=norm(curQ.trim());
+      const filtered=allPeople.filter(m=>{
+        const okRole=curRole==='all'||(m.role||'student')===curRole;
+        const okQ=!ql||norm([m.name,m.nick,m.intro,m.quote,m.fun].join(' ')).includes(ql);
+        return okRole&&okQ;
+      });
+      if(!list)return;
+      if(!filtered.length){
+        list.replaceChildren();
+        if(emptyEl){
+          emptyEl.hidden=false;
+          emptyEl.textContent=allPeople.length?'Không tìm thấy thành viên phù hợp với từ khóa hoặc bộ lọc hiện tại.':'Chưa có hồ sơ thành viên nào. Bấm “Thêm thành viên” để ghi danh hồ sơ đầu tiên.';
+        }
+        return;
+      }
+      if(emptyEl)emptyEl.hidden=true;
+      list.replaceChildren(...filtered.map((m,idx)=>{
+        const stableNo=String(m.id||idx+1).padStart(2,'0');
+        const dispNo=String(idx+1).padStart(2,'0');
+        const isTeacher=m.role==='teacher';
+        const elemCode=(isTeacher?'GV-':'B1-')+stableNo;
+        const roleTxt=(isTeacher?'Thầy / Cô':'Học sinh')+(m.intro?' · '+m.intro:'');
+        const media=m.photo
+          ? h('div',{className:'cast-card-media'},
+              mkWashiTape(),
+              h('div',{className:'cast-print-mat'},
+                h('img',{src:up(m.photo,m),alt:'Ảnh chân dung '+m.name,loading:idx<4?'eager':'lazy',decoding:'async'}),
+                h('span',{className:'cast-card-no'},'NO. '+dispNo)
+              )
+            )
+          : h('div',{className:'cast-card-media is-fallback'},
+              mkWashiTape(),
+              h('div',{className:'cast-print-mat is-sketch'},
+                mkFlaskPlaceholder(),
+                h('span',{className:'cast-card-ph-lbl'},'CHƯA LƯU ẢNH HỒ SƠ'),
+                h('span',{className:'cast-card-no'},'NO. '+dispNo)
+              )
+            );
+        const nameWrap=h('div',{className:'cast-name-wrap'},
+          h('h3',{className:'cast-card-name'},m.name),
+          svgEl('cast-name-ul','0 0 220 14',[[BAKED_UL,'']],false)
+        );
+        const body=h('div',{className:'cast-card-body'},
+          h('div',{className:'cast-body-top'},
+            h('div',{className:'cast-body-id'},
+              nameWrap,
+              ...(m.nick?[h('p',{className:'cast-card-nick'},'Biệt danh: ',h('strong',{},m.nick))]:[])
+            ),
+            mkElemStamp(elemCode,dispNo,isTeacher)
+          ),
+          h('p',{className:'cast-card-role'},h('span',{className:'cast-card-rlbl'},'Vai trò: '),roleTxt),
+          ...(m.quote?[h('blockquote',{className:'cast-card-quote'},mkQuoteMark(),h('span',{},m.quote))]:[]),
+          ...(m.fun?[h('p',{className:'cast-card-fun'},m.fun)]:[]),
+          h('div',{className:'cast-card-foot'},
+            mkArchiveStamp(),
+            h('span',{className:'cast-card-more'},'Xem hồ sơ →')
+          )
+        );
+        const cardBtn=h('button',{type:'button',className:'cast-card-btn','aria-label':'Xem hồ sơ '+m.name,onclick:()=>profile(m)},media,body);
+        return h('li',{className:'cast-card m-rise is-in'},cardBtn);
+      }));
+      if(window.B1Motion)window.B1Motion.refresh();
     };
     renderRoster(apiPpl);
+
+    $$('[data-cast-role]').forEach(b=>{
+      b.onclick=()=>{
+        curRole=b.dataset.castRole||'all';
+        $$('[data-cast-role]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+        renderRoster(allPeople);
+      };
+    });
+    if(searchIn)searchIn.oninput=()=>{curQ=searchIn.value;renderRoster(allPeople)};
 
     // Modal Thêm thành viên (dùng kho button components.html: .btn-ink & .btn-sub)
     const openBtn=$('#cast-add-open'),modal=$('#cast-add-modal'),closeBtn=$('#cast-add-close'),cancelBtn=$('#cast-add-cancel');
@@ -1573,6 +1696,39 @@ const PAGES={
       }
       if(box&&arr.length){
         if(wrap)wrap.hidden=false;
+        const mkEnvSvg=(s)=>{const d=document.createElement('div');d.innerHTML=s.trim();return d.firstElementChild};
+        const mkWaxSvg=(isOpen)=>mkEnvSvg(`<svg class="lt-wax-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path d="M24 3 C30 2 37 5 41 11 C45 16 46 24 43 31 C41 37 35 44 27 45 C19 46 11 43 7 37 C2 31 2 22 5 15 C8 8 16 4 24 3 Z" fill="${isOpen?'#7a3b2e':'#9e1b1e'}" stroke="${isOpen?'#52231a':'#6b0612'}" stroke-width="1.4"/>
+          <circle cx="24" cy="24" r="14.5" stroke="#f8f2e7" stroke-opacity=".35" stroke-width="1.2" stroke-dasharray="6 2"/>
+          <text x="24" y="29" text-anchor="middle" fill="#f8f2e7" font-family="Oswald, sans-serif" font-size="14" font-weight="700" letter-spacing=".8">B1</text>
+        </svg>`);
+        const mkStampPostal=()=>mkEnvSvg(`<div class="lt-postal" aria-hidden="true">
+          <svg class="lt-postmark-svg" viewBox="0 0 86 70" fill="none">
+            <path d="M3 20 Q16 15 28 20 T54 20 M3 29 Q16 24 28 29 T54 29 M3 38 Q16 33 28 38 T54 38" stroke="#9e1b1e" stroke-opacity=".38" stroke-width="1.1" stroke-linecap="round"/>
+            <g transform="translate(52 35) rotate(-12)">
+              <circle cx="0" cy="0" r="27" stroke="#9e1b1e" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="26 2 44 2"/>
+              <circle cx="0" cy="0" r="21" stroke="#9e1b1e" stroke-opacity=".42" stroke-width=".9"/>
+              <text x="0" y="-6" text-anchor="middle" fill="#9e1b1e" fill-opacity=".72" font-family="IBM Plex Mono, monospace" font-size="5.6" font-weight="700">THPT CHUYÊN</text>
+              <text x="0" y="2" text-anchor="middle" fill="#9e1b1e" fill-opacity=".8" font-family="Oswald, sans-serif" font-size="7.5" font-weight="700">LÊ QUÝ ĐÔN</text>
+              <text x="0" y="10" text-anchor="middle" fill="#5b8fa8" fill-opacity=".85" font-family="IBM Plex Mono, monospace" font-size="5.8" font-weight="700">• B1K40 •</text>
+            </g>
+          </svg>
+          <svg class="lt-stamp-svg" viewBox="0 0 66 76" fill="none">
+            <path d="M4 2 H62 V74 H4 Z" fill="#fbf7f0" stroke="#9e1b1e" stroke-width="1.5" stroke-dasharray="3.2 2.4"/>
+            <rect x="8" y="6" width="50" height="64" stroke="#5b8fa8" stroke-width="1"/>
+            <path d="M29 14 H37 M31 14 V23 L22 39 A3 3 0 0 0 24.6 43.5 H41.4 A3 3 0 0 0 44 39 L35 23 V14" stroke="#1f1715" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M24.5 36.5 C29 34 33 38.5 38 35.8 L41.5 41.5 H24.5 Z" fill="#9e1b1e" fill-opacity=".85"/>
+            <path d="M33 9 V12 M27 11 L29 13 M39 11 L37 13" stroke="#c96a4b" stroke-width="1.3" stroke-linecap="round"/>
+            <text x="33" y="56" text-anchor="middle" fill="#9e1b1e" font-family="Oswald, sans-serif" font-size="11.5" font-weight="700">B1K40</text>
+            <text x="33" y="65" text-anchor="middle" fill="#5b8fa8" font-family="IBM Plex Mono, monospace" font-size="6.2" font-weight="700">CHUYÊN HÓA</text>
+          </svg>
+        </div>`);
+        const mkPlaneDeco=()=>mkEnvSvg(`<svg class="lt-plane-svg" viewBox="0 0 74 44" fill="none" aria-hidden="true">
+          <path d="M4 34 Q18 32 30 22" stroke="#5b8fa8" stroke-width="1.2" stroke-dasharray="3 3" stroke-linecap="round"/>
+          <path d="M34 19 L68 6 L54 34 L45 24 L34 19 Z M68 6 L45 24 L46 35 L51 29" stroke="#1f1715" stroke-opacity=".55" stroke-width="1.3" stroke-linejoin="round" fill="#fbf7f0" fill-opacity=".75"/>
+          <path d="M18 14 C14 9 19 3 25 6 C29 8 26 14 20 16 Z" fill="#D62828" fill-opacity=".55"/>
+        </svg>`);
+
         box.replaceChildren(...arr.map(c=>{
           const openFmt=fmtDateVN(c.open_at);
           const sentFmt=c.created?fmtDateVN(c.created):'';
@@ -1588,25 +1744,27 @@ const PAGES={
             toggleBtn.childNodes[0].nodeValue=expanded?'Thu gọn thư':'Đọc toàn văn thư →';
           }},'Đọc toàn văn thư →'):null;
           const card=h('article',{className:'lt-card m-rise'+(c.locked?' is-locked':' is-open')},
+            h('div',{className:'lt-airmail lt-air-top','aria-hidden':'true'}),
             h('div',{className:'lt-env-top'},
               h('div',{className:'lt-seal-bar'},
-                h('span',{className:'lt-wax','aria-hidden':'true'},'B1'),
+                mkWaxSvg(!c.locked),
                 h('span',{className:'lt-seal-strip'},sealTxt)
               ),
-              h('div',{className:'lt-postal','aria-hidden':'true'},
-                h('span',{className:'lt-postmark'},h('span',{},'B1K40'),h('small',{},'HỘP THƯ THỜI GIAN')),
-                h('span',{className:'lt-stamp'},h('strong',{},'B1K40'),h('small',{},'ARCHIVE'))
-              )
+              mkStampPostal()
             ),
             h('h3',{className:'lt-name'},c.subject||('Thư của '+c.name)),
             h('p',{className:'lt-people'},'Người gửi: ',h('strong',{},c.name),...(c.recipient?[' · Gửi tới: ',h('strong',{},c.recipient)]:[])),
             ...(bodyEl?[bodyEl]:[]),
             ...(toggleBtn?[h('div',{className:'lt-read-row'},toggleBtn)]:[]),
-            h('p',{className:'lt-date'},footTxt)
+            h('div',{className:'lt-foot-row'},
+              h('p',{className:'lt-date'},footTxt),
+              mkPlaneDeco()
+            ),
+            h('div',{className:'lt-airmail lt-air-bot','aria-hidden':'true'})
           );
           if(!c.locked){
             const dl=renderDriveLinksEl(c.drive_links,c.text);
-            if(dl)card.append(dl);
+            if(dl)card.insertBefore(dl,card.lastElementChild);
           }
           return card;
         }));
@@ -1795,7 +1953,7 @@ const PAGES={
         return row;
       }));
     };
-    if(openBld&&bModal)openBld.onclick=()=>{bModal.hidden=false;drawBuilder()};
+    if(openBld&&bModal){enhanceButtons(bModal);openBld.onclick=()=>{bModal.hidden=false;drawBuilder()}}
     if(closeBld&&bModal)closeBld.onclick=()=>{bModal.hidden=true};
     if(bModal)bModal.onclick=e=>{if(e.target===bModal)bModal.hidden=true};
     $('#yb-add-text')?.addEventListener('click',()=>{blocks.push({id:++bSeq,type:'text',text:''});showPrev=false;drawBuilder()});

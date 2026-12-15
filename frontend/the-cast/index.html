@@ -11,30 +11,62 @@
 <link rel="stylesheet" href="/assets/fonts/fonts.css">
 <link rel="stylesheet" href="/css/b1.css">
 </head>
-<body class="tone-pink" data-page="cast" data-atmos="noon">
+<body class="tone-paper" data-page="cast" data-atmos="morning">
 <main id="main">
-  <!-- KHUNG XƯƠNG 5 (`/the-cast/`): pink > darkroom > cream | Mở đầu: pink-typographic-poster -->
-  <section class="cast-top" data-surface="pink" data-opening="pink-typographic-poster" data-tone="golden" data-wm-tone="paper">
-    <p class="about-kicker">B1K40 · B1asting Elements</p>
+  <!-- 1. Tiêu đề section THÀNH VIÊN + bộ lọc tìm kiếm -->
+  <section class="cast-top" data-surface="pink" data-opening="pink-typographic-poster" data-tone="morning" data-wm-tone="paper">
+    <p class="about-kicker">B1K40 · B1asting Elements · Tập hồ sơ nguyên tố</p>
     <div class="cast-head-row">
       <h1 class="ed-mega m-mask"><span>Thành viên</span></h1>
-      <button class="btn-ink cast-add-btn" id="cast-add-open" type="button" aria-haspopup="dialog">
-        <span class="cast-add-plus" aria-hidden="true">+</span>
-        <span class="cast-add-sep" aria-hidden="true"></span>
-        <span>Thêm thành viên</span>
-      </button>
     </div>
     <p class="ed-inline-meta" id="cast-meta">THPT Chuyên Lê Quý Đôn</p>
+
+    <div class="cast-toolbar" id="cast-toolbar" aria-label="Tìm kiếm và lọc thành viên">
+      <div class="tabs-pen cast-role-tabs" role="tablist" aria-label="Lọc theo vai trò">
+        <button class="tab-pen" type="button" data-cast-role="all" aria-pressed="true">Tất cả</button>
+        <button class="tab-pen" type="button" data-cast-role="student" aria-pressed="false">Bạn học</button>
+        <button class="tab-pen" type="button" data-cast-role="teacher" aria-pressed="false">Thầy / Cô</button>
+      </div>
+      <input class="cast-search" id="cast-search" type="search" placeholder="Tìm theo họ tên, biệt danh hoặc chức vụ…" aria-label="Tìm thành viên">
+    </div>
   </section>
 
-  <div class="liq-wave liq-top-pink m-idle" data-scroll-track="1" aria-hidden="true">
+  <!-- 2. Danh sách Archival Lab Dossiers (xuất hiện PHÍA TRÊN ảnh tập thể lớp) -->
+  <section class="cast-roster-band" id="cast-roster-wrap" data-surface="cream" data-tone="noon" data-wm-tone="paper" aria-label="Hồ sơ thành viên B1K40">
+    <div class="cast-roster-head">
+      <div class="cast-roster-title-wrap">
+        <span class="cast-roster-sub">TẬP HỒ SƠ LƯU TRỮ PHÒNG THÍ NGHIỆM · CHUYÊN HÓA</span>
+        <h2 class="ed-sec-h m-mask"><span>Hồ sơ thành viên B1K40</span></h2>
+      </div>
+      <div class="cast-roster-acts">
+        <a class="link-pen" id="cast-admin-link" href="/admin/" hidden>Quản lý danh sách</a>
+        <button class="cast-lab-btn" id="cast-add-open" type="button" aria-haspopup="dialog">
+          <svg class="cast-lab-ico" viewBox="0 0 28 28" width="22" height="22" fill="none" aria-hidden="true">
+            <path d="M11 4h6M12 4v6.2L6.4 20.6A2.2 2.2 0 0 0 8.3 24h11.4a2.2 2.2 0 0 0 1.9-3.4L16 10.2V4" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M8.5 18.2c2.2-1 4.1 1 6.2 0 1.7-.8 3.2-.5 4.8.2" stroke="#FFE6A3" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M21 5v5M18.5 7.5h5" stroke="#FFE6A3" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <span class="cast-lab-txt">Thêm thành viên</span>
+          <svg class="cast-lab-ul" viewBox="0 0 220 14" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M2 8 L24 6 L48 9 L76 5 L106 8 L138 5 L168 9 L196 5 L218 7"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <ol class="cast-grid" id="cast-list"></ol>
+    <p class="cast-empty" id="cast-empty" hidden>Chưa có hồ sơ thành viên phù hợp. Bấm “Thêm thành viên” để ghi danh hồ sơ đầu tiên.</p>
+  </section>
+
+  <div class="liq-wave liq-top-paper-dark m-idle" data-scroll-track="1" aria-hidden="true">
     <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,34 C140,76 260,8 410,44 C560,78 690,10 840,46 C980,76 1090,16 1200,42 L1200,80 L0,80 Z"></path></svg>
   </div>
 
+  <!-- 3. Ảnh tập thể lớp (đặt phía dưới danh sách hồ sơ như phần tổng kết tập thể) -->
   <section class="cast-stage" data-surface="darkroom" data-tone="darkroom" data-wm-tone="dark" data-slot="the-cast.stage" data-slot-mode="single" aria-label="Ảnh tập thể B1K40">
+    <p class="cast-stage-kicker">B1K40 · Tập thể lớp</p>
     <figure class="photo-box cast-banner m-kb m-idle">
       <button class="photo-btn" type="button" data-photo-no="04" data-cursor="XEM" aria-label="Xem ảnh tập thể B1K40 — khung 04">
-        <img src="/assets/photos/b1k40-04-1024.webp" width="1024" height="625" fetchpriority="high" decoding="async" alt="Ảnh tập thể B1K40">
+        <img src="/assets/photos/b1k40-04-1024.webp" width="1024" height="625" loading="lazy" decoding="async" alt="Ảnh tập thể B1K40">
       </button>
       <span class="frame-tag">04</span>
     </figure>
@@ -44,13 +76,7 @@
     <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,42 C120,6 240,68 380,30 C520,-2 640,70 790,34 C930,4 1060,64 1200,28 L1200,80 L0,80 Z"></path></svg>
   </div>
 
-  <section class="cast-roll-band" data-surface="cream" data-tone="noon" data-wm-tone="paper">
-    <!-- A4: Khi DB chưa có thành viên, ẩn cả tiêu đề "Sổ điểm danh B1K40", chỉ hiện khi có dữ liệu thật -->
-    <div class="cast-roster-block" id="cast-roster-wrap" hidden>
-      <h2 class="ed-sec-h m-mask"><span>Sổ điểm danh B1K40</span></h2>
-      <ol class="zine-rows" id="cast-list"></ol>
-    </div>
-
+  <section class="cast-roll-band" data-surface="cream-duo" data-tone="noon" data-wm-tone="paper">
     <div class="cast-duo" data-slot="the-cast.duo" data-slot-mode="duo">
       <figure class="photo-box cast-photo-a m-rise m-breathe m-idle">
         <button class="photo-btn" type="button" data-photo-no="07" data-cursor="XEM" aria-label="Xem khung 07">
@@ -67,16 +93,18 @@
         </figure>
         <div class="strip-cover-row">
           <a class="btn-cta" href="/film-roll/">Mở cuộn phim</a>
-          <a class="link-pen" id="cast-admin-link" href="/admin/" hidden>Quản lý danh sách</a>
         </div>
       </div>
     </div>
   </section>
-  <!-- Modal Thêm thành viên (Editorial Archive, kho button components.html) -->
+  <!-- Modal Thêm thành viên (Sổ ghi danh nguyên tố B1K40) -->
   <div class="mh-modal" id="cast-add-modal" role="dialog" aria-modal="true" aria-labelledby="cast-add-h" hidden>
     <div class="mh-modal-card cast-modal-card">
-      <div class="mh-modal-head">
-        <h2 id="cast-add-h">Thêm hồ sơ thành viên</h2>
+      <div class="mh-modal-head cast-modal-head">
+        <div class="cast-modal-title-grp">
+          <span class="cast-modal-kicker">PHIẾU GHI DANH NGUYÊN TỐ · B1K40 LAB ARCHIVE</span>
+          <h2 id="cast-add-h">Thêm hồ sơ thành viên</h2>
+        </div>
         <button class="mh-modal-close" id="cast-add-close" type="button" aria-label="Đóng">×</button>
       </div>
       <p class="mh-auth-note" id="cast-add-note">Điền thông tin thành viên B1K40. Nếu chưa đăng nhập quản trị, hồ sơ sẽ được gửi vào hàng chờ duyệt trước khi hiển thị công khai.</p>
