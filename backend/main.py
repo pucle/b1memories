@@ -1823,10 +1823,16 @@ def _wiki_publish(prop, override_payload=None, actor="admin"):
         intro = str(payload.get("intro") or "").strip()[:300]
         fun = str(payload.get("fun") or "").strip()[:200]
         role = payload.get("role") if payload.get("role") in ("student", "teacher") else "student"
+        photo = str(payload.get("photo") or "").strip()[:120]
+        if photo:
+            q("UPDATE files SET secret=0 WHERE name=?", (photo,))
         if act == "edit" and tid and q("SELECT 1 FROM members WHERE id=?", (tid,), one=True):
-            q("UPDATE members SET name=?, nick=?, quote=?, intro=?, fun=?, role=?, drive_links=? WHERE id=?", (nm, nick, quote, intro, fun, role, dl, tid))
+            if photo:
+                q("UPDATE members SET name=?, nick=?, quote=?, intro=?, fun=?, role=?, drive_links=?, photo=? WHERE id=?", (nm, nick, quote, intro, fun, role, dl, photo, tid))
+            else:
+                q("UPDATE members SET name=?, nick=?, quote=?, intro=?, fun=?, role=?, drive_links=? WHERE id=?", (nm, nick, quote, intro, fun, role, dl, tid))
         else:
-            q("INSERT INTO members(name,nick,quote,intro,fun,role,drive_links) VALUES(?,?,?,?,?,?,?)", (nm, nick, quote, intro, fun, role, dl))
+            q("INSERT INTO members(name,nick,quote,intro,fun,role,drive_links,photo) VALUES(?,?,?,?,?,?,?,?)", (nm, nick, quote, intro, fun, role, dl, photo or None))
     elif tt == "chapter":
         title = str(payload.get("title") or prop["title"]).strip()[:80]
         sub = str(payload.get("subtitle") or "").strip()[:120]
@@ -1862,6 +1868,54 @@ def _wiki_publish(prop, override_payload=None, actor="admin"):
     q("UPDATE wiki_proposals SET payload_json=?, drive_links=?, status='published', reject_reason='', reviewer=?, reviewed_at=?, updated_at=? WHERE id=?",
       (json.dumps(payload, ensure_ascii=False), dl, actor, now, now, prop["id"]))
     _wiki_log(prop["id"], actor, "publish", f"Xuất bản {tt}")
+
+@app.post("/api/members/propose")
+async def propose_or_create_member(
+    request: Request,
+    name: str = Form(..., min_length=1, max_length=60),
+    nick: str = Form("", max_length=40),
+    role: str = Form("student"),
+    intro: str = Form("", max_length=300),
+    quote: str = Form("", max_length=200),
+    photo: UploadFile | None = File(None),
+):
+    adm = is_admin(request)
+    u = _google_user(request)
+    if not adm:
+        limit("mem_propose:" + (u["email"] if u else request.client.host), 10, 3600)
+    nm = name.strip()[:60]
+    if not nm:
+        raise HTTPException(400, "Vui lòng nhập họ tên thành viên.")
+    nk = nick.strip()[:40]
+    rl = role if role in ("student", "teacher") else "student"
+    intr = intro.strip()[:300]
+    qt = quote.strip()[:200]
+    photo_name = ""
+    if photo and photo.filename:
+        data = await photo.read(MAX_UPLOAD + 1)
+        if len(data) > MAX_UPLOAD:
+            raise HTTPException(413, "Ảnh chân dung tối đa 6 MB.")
+        ext = next((e for m, e in MAGIC.items() if data.startswith(m)), None)
+        if ext == ".webp" and data[8:12] != b"WEBP":
+            ext = None
+        if not ext:
+            raise HTTPException(400, "Ảnh chân dung chỉ nhận JPG, PNG hoặc WebP.")
+        photo_name = save_file(data, ext, 0 if adm else 1)
+    if adm:
+        q("INSERT INTO members(name,nick,quote,intro,role,photo) VALUES(?,?,?,?,?,?)",
+          (nm, nk, qt, intr, rl, photo_name or None))
+        row = q("SELECT * FROM members ORDER BY id DESC LIMIT 1", one=True)
+        return {"ok": True, "published": True, "status": "published", "member": row}
+    now = time.time()
+    payload = {"name": nm, "nick": nk, "role": rl, "intro": intr, "quote": qt, "photo": photo_name}
+    aname = (u["name"] if u else "Thành viên B1K40")
+    aemail = (u["email"] if u else "")
+    q("""INSERT INTO wiki_proposals(target_type,target_id,action,title,payload_json,drive_links,author_name,author_email,status,created,updated_at)
+         VALUES('member',NULL,'create',?,?,'',?,?,'pending',?,?)""",
+      (nm, json.dumps(payload, ensure_ascii=False), aname, aemail, now, now))
+    pid = q("SELECT MAX(id) AS id FROM wiki_proposals", one=True)["id"]
+    _wiki_log(pid, aname, "pending", f"Đề xuất thành viên: {nm}")
+    return {"ok": True, "published": False, "status": "pending", "proposal_id": pid}
 
 @app.get("/api/wiki/proposals/mine")
 def my_wiki_proposals(request: Request):

@@ -16,7 +16,14 @@
   <!-- KHUNG XƯƠNG 5 (`/the-cast/`): pink > darkroom > cream | Mở đầu: pink-typographic-poster -->
   <section class="cast-top" data-surface="pink" data-opening="pink-typographic-poster" data-tone="golden" data-wm-tone="paper">
     <p class="about-kicker">B1K40 · B1asting Elements</p>
-    <h1 class="ed-mega m-mask"><span>Thành viên</span></h1>
+    <div class="cast-head-row">
+      <h1 class="ed-mega m-mask"><span>Thành viên</span></h1>
+      <button class="btn-ink cast-add-btn" id="cast-add-open" type="button" aria-haspopup="dialog">
+        <span class="cast-add-plus" aria-hidden="true">+</span>
+        <span class="cast-add-sep" aria-hidden="true"></span>
+        <span>Thêm thành viên</span>
+      </button>
+    </div>
     <p class="ed-inline-meta" id="cast-meta">THPT Chuyên Lê Quý Đôn</p>
   </section>
 
@@ -65,6 +72,49 @@
       </div>
     </div>
   </section>
+  <!-- Modal Thêm thành viên (Editorial Archive, kho button components.html) -->
+  <div class="mh-modal" id="cast-add-modal" role="dialog" aria-modal="true" aria-labelledby="cast-add-h" hidden>
+    <div class="mh-modal-card cast-modal-card">
+      <div class="mh-modal-head">
+        <h2 id="cast-add-h">Thêm hồ sơ thành viên</h2>
+        <button class="mh-modal-close" id="cast-add-close" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p class="mh-auth-note" id="cast-add-note">Điền thông tin thành viên B1K40. Nếu chưa đăng nhập quản trị, hồ sơ sẽ được gửi vào hàng chờ duyệt trước khi hiển thị công khai.</p>
+      <form class="raw-form cast-add-form" id="cast-add-form">
+        <div class="mh-sug-grid">
+          <label>Họ tên *<input id="cast-f-name" name="name" required maxlength="60" placeholder="Nguyễn Văn A"></label>
+          <label>Biệt danh / Tên gọi ở lớp<input id="cast-f-nick" name="nick" maxlength="40" placeholder="Không bắt buộc"></label>
+        </div>
+        <div class="mh-sug-grid">
+          <label>Vai trò
+            <select id="cast-f-role" name="role">
+              <option value="student">Học sinh</option>
+              <option value="teacher">Thầy / Cô</option>
+            </select>
+          </label>
+          <label>Chức vụ / Giới thiệu ngắn<input id="cast-f-intro" name="intro" maxlength="300" placeholder="VD: Lớp trưởng, Tổ 1, GVCN..."></label>
+        </div>
+        <label>Câu nói đáng nhớ / Lưu bút ngắn<textarea id="cast-f-quote" name="quote" rows="2" maxlength="200" placeholder="Một câu nói gắn liền với thành viên này..."></textarea></label>
+        <div class="cast-photo-field">
+          <label for="cast-f-photo">Ảnh chân dung (JPG, PNG, WebP · tối đa 6 MB)</label>
+          <div class="cast-photo-row">
+            <input id="cast-f-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+            <div class="cast-photo-prev" id="cast-f-prev" hidden>
+              <img id="cast-f-prev-img" src="" alt="Xem trước ảnh chân dung">
+              <button class="btn-sub" id="cast-f-photo-clear" type="button">Bỏ ảnh</button>
+            </div>
+          </div>
+        </div>
+        <div class="cast-modal-foot">
+          <span class="msg" id="cast-add-msg" role="status" aria-live="polite"></span>
+          <div class="cast-modal-acts">
+            <button class="btn-sub" id="cast-add-cancel" type="button">Hủy</button>
+            <button class="btn-ink" id="cast-add-submit" type="submit">Lưu hồ sơ</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
 </main>
 <script src="/config.js"></script>
 <script src="/js/motion.js"></script>
