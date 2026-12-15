@@ -25,9 +25,16 @@
     <div class="lt-envelope-box">
       <form class="raw-form lt-form" id="lform">
         <h2 class="lt-form-h">Niêm phong thư</h2>
-        <label>Tên người gửi<input id="lt-name" name="name" required maxlength="60" placeholder="Tên của bạn"></label>
-        <label>Ngày mở khóa (ngày/tháng/năm)<input id="lt-date" name="open_at" type="date" lang="vi" required></label>
-        <label>Nội dung thư<textarea id="lt-text" name="text" required maxlength="2000" rows="5" placeholder="Viết cho tương lai..."></textarea></label>
+        <div class="mh-sug-grid">
+          <label>Tên người gửi<input id="lt-name" name="name" required maxlength="60" placeholder="Tên của bạn"></label>
+          <label>Tên người nhận<input id="lt-recipient" name="recipient" required maxlength="60" placeholder="Gửi tới ai? (bạn bè, chính mình, cả lớp...)"></label>
+        </div>
+        <div class="mh-sug-grid">
+          <label>Tiêu đề thư<input id="lt-subject" name="subject" required maxlength="120" placeholder="Tiêu đề ngắn cho lá thư"></label>
+          <label>Ngày mở khóa (dd/mm/yyyy)<input id="lt-date" name="open_at" type="date" lang="vi" required></label>
+        </div>
+        <label>Nội dung thư<textarea id="lt-text" name="text" required maxlength="3000" rows="5" placeholder="Viết cho tương lai..."></textarea></label>
+        <label>Link Google Drive đính kèm (không bắt buộc)<input id="lt-drive" name="drive_links" type="text" maxlength="1000" placeholder="https://drive.google.com/... (có thể dán nhiều link cách nhau bởi dấu cách)"></label>
         <div class="gb-form-act">
           <button class="btn-ink" type="submit">Niêm phong</button>
           <span class="msg" role="status" aria-live="polite"></span>

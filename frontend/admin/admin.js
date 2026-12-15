@@ -7,6 +7,28 @@ const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'
 const U=f=>API+'/uploads/'+f+(TOKEN?'?t='+encodeURIComponent(TOKEN):'');
 const mbytes=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
 const tagList=t=>(t||'').split(',').filter(Boolean).map(Number);
+function fmtDateVN(val){
+  if(val===null||val===undefined||val==='')return '';
+  if(typeof val==='string'){
+    const m=val.trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if(m)return `${m[3]}/${m[2]}/${m[1]}`;
+    const d=new Date(val);
+    if(!isNaN(d.getTime()))return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+    return val;
+  }
+  const n=Number(val);if(!isFinite(n)||n<=0)return '';
+  const d=new Date(n<1e12?n*1000:n);if(isNaN(d.getTime()))return '';
+  return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}/${d.getFullYear()}`;
+}
+function driveLinksEl(raw,extra){
+  const re=/https:\/\/(?:drive|docs)\.google\.com\/[^\s<>"'\]\)]+/gi,out=[],seen=new Set();
+  [raw||'',extra||''].forEach(s=>{let m;while((m=re.exec(String(s)))!==null){const u=m[0].replace(/[.,;)]+$/,'');if(!seen.has(u)){seen.add(u);out.push(u)}}});
+  if(!out.length)return null;
+  return h('div',{class:'note',style:'margin:6px 0;padding:8px 10px'},
+    h('small',{class:'mute'},'Liên kết Google Drive: '),
+    ...out.map((u,i)=>h('div',{},h('a',{href:u,target:'_blank',rel:'noopener noreferrer'},'Mở Google Drive'+(out.length>1?' #'+(i+1):'')+' ↗ — '+u)))
+  );
+}
 async function api(path,o={}){
   const r=await fetch(API+'/api'+path,{method:o.method||(o.json||o.body?'POST':'GET'),credentials:API?'include':'same-origin',headers:{'X-Requested-With':'fetch',...(TOKEN?{Authorization:'Bearer '+TOKEN}:{}),...(o.json?{'Content-Type':'application/json'}:{})},body:o.json?JSON.stringify(o.json):o.body});
   if(r.status===401&&TOKEN&&path!=='/login'){logout();throw new Error('Phiên đăng nhập đã hết hạn.')}
@@ -45,27 +67,56 @@ async function backup(){try{toast('Đang tạo bản sao lưu…');const r=await
 /* ======================= Ảnh & video ======================= */
 async function Photos(root){
   let [mem,mb,chs]=await Promise.all([api('/memories'),api('/members'),api('/chapters')]);
-  const st={q:'',cat:'',chap:'',stat:'',sort:'order',sel:new Set(),reorder:false};
-  const grid=h('div',{class:'pgrid'}),bulk=h('div'),cnt=h('span',{class:'mute'}),catSel=h('select',{onchange:e=>{st.cat=e.target.value;draw()}});
+  const PAGE_SIZE=24;
+  const st={q:'',cat:'',chap:'',stat:'',sort:'order',sel:new Set(),reorder:false,page:1};
+  const grid=h('div',{class:'pgrid'}),bulk=h('div'),pager=h('div',{class:'toolbar'}),cnt=h('span',{class:'mute'}),catSel=h('select',{onchange:e=>{st.cat=e.target.value;st.page=1;draw()}});
   const reload=async()=>{mem=await api('/memories');const ids=new Set(mem.map(m=>m.id));st.sel=new Set([...st.sel].filter(i=>ids.has(i)));draw()};
   const view=()=>{let l=mem.slice();if(!st.reorder){const q=norm(st.q);l=l.filter(m=>(!q||norm([m.title,m.caption,m.place,m.category,m.year,m.taken].join(' ')).includes(q))&&(!st.cat||m.category===st.cat)&&(!st.chap||String(m.chapter_id||'')===st.chap)&&(!st.stat||(st.stat==='featured'?m.featured:st.stat==='secret'?m.secret:st.stat==='video'?m.video:st.stat==='nothumb'?!m.thumb:st.stat==='nochap'?!m.chapter_id:true)));if(st.sort==='new')l.sort((a,b)=>b.id-a.id);if(st.sort==='name')l.sort((a,b)=>a.title.localeCompare(b.title,'vi'))}return l};
   const bulkBar=()=>{if(!st.sel.size)return h('span');const ids=[...st.sel];
-    const run=async(a,v,msg)=>{try{await api('/memories/bulk',{json:{ids,action:a,value:v||''}});toast(msg||'Đã cập nhật '+ids.length+' ảnh');if(a==='delete')st.sel.clear();await reload()}catch(e){toast(e.message,1)}};
-    const chSel=h('select',{onchange:e=>{if(e.target.value!=='')run('chapter',e.target.value,'Đã gán vào chương')}},opt('','Gán vào chương…'),opt('0','Bỏ khỏi chương'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title))),catIn=h('input',{placeholder:'Đặt nhóm…',list:'catlist',onkeydown:e=>{if(e.key==='Enter'&&e.target.value.trim())run('category',e.target.value,'Đã đổi nhóm')}});
-    return h('div',{class:'bulkbar'},h('b',{},'Đã chọn '+ids.length),h('button',{class:'btn sm',type:'button',onclick:()=>run('feature')},'Nổi bật'),h('button',{class:'btn sm',type:'button',onclick:()=>run('unfeature')},'Bỏ nổi bật'),h('button',{class:'btn sm',type:'button',onclick:()=>run('secret')},'Chuyển vào Phòng kín'),h('button',{class:'btn sm',type:'button',onclick:()=>run('public')},'Công khai'),chSel,catIn,
-      h('button',{class:'btn sm',type:'button',onclick:()=>{const box=tagBox(mb,[]);const m=modal('Gắn người vào '+ids.length+' ảnh',box,[h('button',{class:'btn pri',type:'button',onclick:async()=>{const t=tagsOf(box);m.close();if(t.length)await run('tags_add',t.join(','),'Đã gắn người vào ảnh')}},'Gắn')])}},'Gắn người'),
-      h('button',{class:'btn sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa '+ids.length+' ảnh đã chọn? Không thể khôi phục (trừ khi có bản sao lưu).'))run('delete',null,'Đã xóa')}},'Xóa'),h('button',{class:'btn sm',type:'button',onclick:()=>{st.sel.clear();draw()}},'Bỏ chọn'))};
+    const run=async(a,v,msg)=>{try{await api('/memories/bulk',{json:{ids,action:a,value:v||''}});toast(msg||'Đã cập nhật '+ids.length+' mục');if(a==='delete')st.sel.clear();await reload()}catch(e){toast(e.message,1)}};
+    const chSel=h('select',{onchange:e=>{if(e.target.value!=='')run('chapter',e.target.value,e.target.value==='0'?'Đã bỏ khỏi chương':'Đã gán vào chương')}},opt('','Chương…'),opt('0','Bỏ khỏi chương'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title)));
+    return h('div',{class:'bulkbar'},
+      h('b',{},'Đã chọn '+ids.length),
+      h('button',{class:'btn sm',type:'button',onclick:()=>run('feature')},'Nổi bật'),
+      h('button',{class:'btn sm',type:'button',onclick:()=>run('unfeature')},'Bỏ nổi bật'),
+      h('button',{class:'btn sm',type:'button',onclick:()=>run('public')},'Công khai'),
+      h('button',{class:'btn sm',type:'button',onclick:()=>run('secret')},'Phòng kín'),
+      chSel,
+      h('button',{class:'btn sm',type:'button',onclick:()=>{const box=tagBox(mb,[]);const m=modal('Gắn người vào '+ids.length+' mục',box,[h('button',{class:'btn pri',type:'button',onclick:async()=>{const t=tagsOf(box);m.close();if(t.length)await run('tags_add',t.join(','),'Đã gắn người')}},'Gắn')])}},'Gắn người'),
+      h('button',{class:'btn sm danger',type:'button',onclick:async()=>{if(await confirmBox('Xóa vĩnh viễn '+ids.length+' ảnh/video đã chọn? Không thể hoàn tác.'))run('delete',null,'Đã xóa')}},'Xóa'),
+      h('button',{class:'btn sm',type:'button',onclick:()=>{st.sel.clear();draw()}},'Bỏ chọn')
+    )};
   const card=m=>{const c=h('div',{class:'pc'+(st.sel.has(m.id)?' sel':''),draggable:st.reorder});
-    c.append(h('div',{class:'pimg',onclick:()=>edit(m)},h('img',{src:U(m.thumb||m.file),loading:'lazy',alt:''}),h('div',{class:'badges'},m.featured?h('i',{class:'b star'},'★'):null,m.secret?h('i',{class:'b lock'},'KÍN'):null,m.video?h('i',{class:'b'},'VIDEO'):null)),
-      h('input',{type:'checkbox',checked:st.sel.has(m.id),title:'Chọn',onclick:e=>{e.stopPropagation();st.sel.has(m.id)?st.sel.delete(m.id):st.sel.add(m.id);draw()}}),h('div',{class:'pt'},h('b',{},m.title),h('span',{},[m.category,m.taken||m.year].filter(Boolean).join(' · '))));
+    const thumbSrc=m.thumb&&/^https?:\/\//.test(m.thumb)?m.thumb:(m.file&&/^https?:\/\//.test(m.file)?m.file:U(m.thumb||m.file));
+    c.append(h('div',{class:'pimg',onclick:()=>edit(m)},h('img',{src:thumbSrc,loading:'lazy',alt:''}),h('div',{class:'badges'},m.featured?h('i',{class:'b star'},'★'):null,m.secret?h('i',{class:'b lock'},'KÍN'):null,m.video?h('i',{class:'b'},'VIDEO'):null,m.drive_links?h('i',{class:'b'},'DRIVE'):null)),
+      h('input',{type:'checkbox',checked:st.sel.has(m.id),title:'Chọn mục này',onclick:e=>{e.stopPropagation();st.sel.has(m.id)?st.sel.delete(m.id):st.sel.add(m.id);draw()}}),
+      h('div',{class:'pt'},h('b',{},m.title),h('span',{},[m.category,m.taken?fmtDateVN(m.taken):m.year].filter(Boolean).join(' · '))));
     if(st.reorder){c.ondragstart=e=>{e.dataTransfer.setData('text/plain',String(m.id));c.classList.add('drag')};c.ondragend=()=>c.classList.remove('drag');c.ondragover=e=>e.preventDefault();c.ondrop=e=>{e.preventDefault();const id=+e.dataTransfer.getData('text/plain');if(id===m.id)return;const a=mem.findIndex(x=>x.id===id),[it]=mem.splice(a,1),b=mem.findIndex(x=>x.id===m.id);mem.splice(b,0,it);draw()}}
     return c};
-  function draw(){const l=view(),cur=st.cat;catSel.replaceChildren(opt('','Mọi nhóm'),...[...new Set(mem.map(m=>m.category).filter(Boolean))].sort().map(c=>opt(c,c,c===cur)));catSel.value=cur;
-    grid.replaceChildren(...(l.length?l.map(card):[h('p',{class:'empty'},mem.length?'Không có ảnh nào khớp bộ lọc.':'Chưa có ảnh nào. Bấm "Tải ảnh lên" để bắt đầu.')]));bulk.replaceChildren(bulkBar());cnt.textContent=l.length+' / '+mem.length+' ảnh'}
+  let curSlice=[];
+  function draw(){
+    const l=view(),cur=st.cat;
+    catSel.replaceChildren(opt('','Mọi nhóm'),...[...new Set(mem.map(m=>m.category).filter(Boolean))].sort().map(c=>opt(c,c,c===cur)));catSel.value=cur;
+    const totalPages=Math.max(1,Math.ceil(l.length/PAGE_SIZE));
+    st.page=Math.max(1,Math.min(totalPages,st.page));
+    curSlice=st.reorder?l:l.slice((st.page-1)*PAGE_SIZE,st.page*PAGE_SIZE);
+    grid.replaceChildren(...(curSlice.length?curSlice.map(card):[h('p',{class:'empty'},mem.length?'Không có ảnh nào khớp bộ lọc.':'Chưa có ảnh nào. Bấm "Tải ảnh lên" để bắt đầu.')]));
+    bulk.replaceChildren(bulkBar());
+    cnt.textContent=`Hiển thị ${curSlice.length} / ${l.length} kết quả (tổng ${mem.length})`;
+    pager.replaceChildren(
+      !st.reorder&&l.length?h('button',{class:'btn sm',type:'button',onclick:()=>{curSlice.forEach(m=>st.sel.add(m.id));draw()}},'Chọn trang này ('+curSlice.length+')'):null,
+      !st.reorder&&l.length>curSlice.length?h('button',{class:'btn sm',type:'button',onclick:()=>{l.forEach(m=>st.sel.add(m.id));draw()}},'Chọn toàn bộ bộ lọc ('+l.length+')'):null,
+      h('span',{class:'grow'}),
+      !st.reorder&&totalPages>1?h('button',{class:'btn sm',type:'button',disabled:st.page<=1,onclick:()=>{st.page--;draw()}},'← Trang trước'):null,
+      !st.reorder&&totalPages>1?h('span',{class:'mute'},`Trang ${st.page} / ${totalPages}`):null,
+      !st.reorder&&totalPages>1?h('button',{class:'btn sm',type:'button',disabled:st.page>=totalPages,onclick:()=>{st.page++;draw()}},'Trang sau →'):null
+    );
+  }
   function edit(m){
     const f={title:h('input',{value:m.title}),caption:h('input',{value:m.caption||''}),category:h('input',{value:m.category||'',list:'catlist'}),place:h('input',{value:m.place||''}),taken:h('input',{type:'date',value:m.taken||''}),year:h('input',{type:'number',value:m.year}),ord:h('input',{type:'number',min:0,value:m.ord||0}),chap:h('select',{},opt('0','Không thuộc chương nào'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title,c.id===m.chapter_id))),feat:h('input',{type:'checkbox',checked:!!m.featured}),sec:h('input',{type:'checkbox',checked:!!m.secret})},tags=tagBox(mb,tagList(m.tags));
-    const pv=m.video?h('video',{class:'pv',src:U(m.video),poster:U(m.file),controls:true,preload:'none'}):h('img',{class:'pv',src:U(m.file),alt:''});
-    const body=h('div',{class:'edit'},h('div',{},pv,h('p',{class:'mute'},[m.video?'Video':'Ảnh','ID '+m.id].join(' · ')),h('button',{class:'btn sm',type:'button',onclick:()=>{if(window.B1SlotPicker)window.B1SlotPicker.open(m,async()=>{await reload()})}},'Vị trí & crop'+(m.placements&&m.placements.length?' ('+m.placements.length+')':''))),h('div',{},fld('Tên ảnh',f.title),fld('Chú thích',f.caption),h('div',{class:'row2'},fld('Nhóm',f.category),fld('Chương',f.chap)),h('div',{class:'row2'},fld('Ngày chụp',f.taken),fld('Năm',f.year)),h('div',{class:'row2'},fld('Địa điểm',f.place),fld('Thứ tự ưu tiên (1 là đầu)',f.ord)),fld('Ai có mặt trong ảnh',tags),h('label',{class:'chk'},f.feat,'Ảnh nổi bật (ưu tiên hiện ở trang chủ)'),h('label',{class:'chk'},f.sec,'Bí mật (chỉ hiện trong Phòng kín)')));
+    const fSrc=m.file&&/^https?:\/\//.test(m.file)?m.file:U(m.file);
+    const pv=m.video?h('video',{class:'pv',src:/^https?:\/\//.test(m.video)?m.video:U(m.video),poster:fSrc,controls:true,preload:'none'}):h('img',{class:'pv',src:fSrc,alt:''});
+    const body=h('div',{class:'edit'},h('div',{},pv,h('p',{class:'mute'},[m.video?'Video':'Ảnh','ID '+m.id].join(' · ')),driveLinksEl(m.drive_links,m.caption),h('button',{class:'btn sm',type:'button',onclick:()=>{if(window.B1SlotPicker)window.B1SlotPicker.open(m,async()=>{await reload()})}},'Vị trí & crop'+(m.placements&&m.placements.length?' · '+m.placements.length+' ô':''))),h('div',{},fld('Tên ảnh',f.title),fld('Chú thích',f.caption),h('div',{class:'row2'},fld('Nhóm',f.category),fld('Chương',f.chap)),h('div',{class:'row2'},fld('Ngày chụp',f.taken),fld('Năm',f.year)),h('div',{class:'row2'},fld('Địa điểm',f.place),fld('Thứ tự ưu tiên (1 là đầu)',f.ord)),fld('Ai có mặt trong ảnh',tags),h('label',{class:'chk'},f.feat,'Ảnh nổi bật (ưu tiên hiện ở trang chủ)'),h('label',{class:'chk'},f.sec,'Bí mật (chỉ hiện trong Phòng kín)')));
     const mo=modal('Sửa ảnh',body,[h('button',{class:'btn danger',type:'button',onclick:async()=>{if(await confirmBox('Xóa ảnh "'+m.title+'"?')){try{await api('/memories/'+m.id,{method:'DELETE'});mo.close();toast('Đã xóa ảnh');await reload()}catch(e){toast(e.message,1)}}}},'Xóa'),h('span',{class:'grow'}),h('button',{class:'btn',type:'button',onclick:()=>mo.close()},'Đóng'),
       h('button',{class:'btn pri',type:'button',onclick:async()=>{try{await api('/memories/'+m.id,{method:'PATCH',json:{title:f.title.value.trim()||m.title,caption:f.caption.value,category:f.category.value.trim()||'Khác',place:f.place.value,taken:f.taken.value,year:+f.year.value||m.year,ord:+f.ord.value||0,chapter_id:+f.chap.value||0,featured:f.feat.checked,secret:f.sec.checked,tags:tagsOf(tags)}});mo.close();toast('Đã lưu');await reload()}catch(e){toast(e.message,1)}}},'Lưu')],true)}
   /* ---- tải lên nhiều ảnh/video ---- */
@@ -88,12 +139,12 @@ async function Photos(root){
   const dl=h('datalist',{id:'catlist'},...['Everyday','School Days','Events','Friends','Behind the Scenes'].map(c=>h('option',{value:c})));
   const modeBtn=h('button',{class:'btn',type:'button',onclick:async()=>{if(!st.reorder){st.reorder=true;st.sel.clear();modeBtn.textContent='Lưu thứ tự';saveBtn.hidden=false;draw()}else{try{await api('/memories/reorder',{json:{ids:mem.map(m=>m.id)}});toast('Đã lưu thứ tự');st.reorder=false;modeBtn.textContent='Sắp xếp thứ tự';saveBtn.hidden=true;await reload()}catch(e){toast(e.message,1)}}}},'Sắp xếp thứ tự'),saveBtn=h('button',{class:'btn',type:'button',hidden:true,onclick:async()=>{st.reorder=false;modeBtn.textContent='Sắp xếp thứ tự';saveBtn.hidden=true;await reload()}},'Hủy');
   head(root,'Ảnh & video',modeBtn,saveBtn,h('button',{class:'btn pri',type:'button',onclick:()=>{up.hidden=!up.hidden}},'Tải ảnh lên'));
-  const tb=h('div',{class:'toolbar'},h('input',{class:'grow',type:'search',placeholder:'Tìm theo tên, chú thích, địa điểm…',oninput:e=>{st.q=e.target.value;draw()}}),catSel,
-    h('select',{onchange:e=>{st.chap=e.target.value;draw()}},opt('','Mọi chương'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title))),
-    h('select',{onchange:e=>{st.stat=e.target.value;draw()}},opt('','Mọi trạng thái'),opt('featured','Ảnh nổi bật'),opt('secret','Bí mật'),opt('video','Có video'),opt('nothumb','Chưa có ảnh thu nhỏ'),opt('nochap','Chưa vào chương nào')),
-    h('select',{onchange:e=>{st.sort=e.target.value;draw()}},opt('order','Thứ tự hiển thị'),opt('new','Mới tải lên'),opt('name','Tên A–Z')),
-    h('button',{class:'btn sm',type:'button',onclick:()=>{view().forEach(m=>st.sel.add(m.id));draw()}},'Chọn tất cả đang lọc'),cnt);
-  root.append(dl,up,tb,bulk,grid);draw();
+  const tb=h('div',{class:'toolbar'},h('input',{class:'grow',type:'search',placeholder:'Tìm theo tên, chú thích, địa điểm…',oninput:e=>{st.q=e.target.value;st.page=1;draw()}}),catSel,
+    h('select',{onchange:e=>{st.chap=e.target.value;st.page=1;draw()}},opt('','Mọi chương'),...chs.map(c=>opt(c.id,'Chương '+c.number+': '+c.title))),
+    h('select',{onchange:e=>{st.stat=e.target.value;st.page=1;draw()}},opt('','Mọi trạng thái'),opt('featured','Ảnh nổi bật'),opt('secret','Phòng kín'),opt('video','Có video'),opt('nothumb','Chưa có ảnh thu nhỏ'),opt('nochap','Chưa vào chương')),
+    h('select',{onchange:e=>{st.sort=e.target.value;st.page=1;draw()}},opt('order','Thứ tự hiển thị'),opt('new','Mới tải lên'),opt('name','Tên A–Z')),
+    cnt);
+  root.append(dl,up,tb,pager,bulk,grid);draw();
 }
 /* ======================= Thành viên ======================= */
 async function People(root){
@@ -113,11 +164,17 @@ async function Chapters(root){
 /* ======================= Nội dung & duyệt ======================= */
 let CTAB='';
 async function Content(root){
-  const [stories,gb,caps,subs]=await Promise.all([api('/stories'),api('/admin/guestbook'),api('/admin/capsules'),api('/admin/submissions')]);
+  const [stories,gb,caps,subs,wiki,ybPages,cmts]=await Promise.all([
+    api('/stories'),api('/admin/guestbook'),api('/admin/capsules'),api('/admin/submissions'),
+    api('/admin/wiki/proposals').catch(()=>[]),api('/yearbook/pages').catch(()=>[]),api('/admin/comments').catch(()=>[])
+  ]);
   head(root,'Nội dung & duyệt');const box=h('div'),bar=h('div',{class:'tabs'});
   const act=async(fn,msg)=>{try{await fn();toast(msg);route()}catch(e){toast(e.message,1)}};
-  const date=t=>t?new Date(t*1000).toLocaleDateString('vi-VN'):'';
+  const date=t=>fmtDateVN(t);
+
   const Subs=()=>{
+    const sel=new Set();
+    const wrap=h('div'),bulkBox=h('div'),listBox=h('div');
     const previewSub=s=>{
       const isVid=s.kind==='video',isMus=s.kind==='music';
       const isYt=s.source_type==='youtube'&&s.external_id;
@@ -145,44 +202,188 @@ async function Content(root){
       const body=h('div',{class:'vcms-pv-wrap'},
         mediaEl,
         h('p',{class:'mute'},'Nguồn: '+(s.source_type||'upload')+' · Gửi bởi '+s.name+emailTag+' · '+date(s.created)),
+        driveLinksEl(s.drive_links,(s.storage_url||'')+' '+(s.caption||'')),
         (isMus||isVid||s.kind==='photo')?fld('Tiêu đề',edT):null,
         isMus?fld('Nghệ sĩ',edA):null,
         (isMus||isVid||s.kind==='photo')?fld('Chú thích',edC):null,
-        isMus?h('label',{class:'chk'},inPl,'Đưa ngay vào Playlist đang phát trên web (bỏ chọn để chỉ lưu vào Thư viện nhạc)'):null,
+        isMus?h('label',{class:'chk'},inPl,'Đưa ngay vào Playlist đang phát trên web'):null,
         fld('Nếu từ chối — lý do gửi cho người đóng góp',rejIn)
       );
       let cls;
       const m=modal((isMus?'Nghe thử & duyệt nhạc':isVid?'Xem trước video':'Xem trước đóng góp')+' · '+s.name,body,[
         h('button',{class:'btn danger',type:'button',onclick:()=>{cls();act(()=>api('/admin/submissions/'+s.id+'/reject',{method:'POST',json:{reason:rejIn.value.trim()}}),'Đã từ chối')}},'Từ chối'),
         h('button',{class:'btn',type:'button',onclick:()=>cls()},'Đóng'),
-        h('button',{class:'btn pri',type:'button',onclick:()=>{cls();act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{title:edT.value.trim(),artist:edA.value.trim(),caption:edC.value.trim(),in_playlist:isMus?inPl.checked:true,placements:props}}),'Đã duyệt và đăng')}},isMus?'Duyệt bài hát':isVid?'Duyệt và đăng video':'Duyệt và đăng')
+        h('button',{class:'btn pri',type:'button',onclick:()=>{cls();act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{title:edT.value.trim(),artist:edA.value.trim(),caption:edC.value.trim(),in_playlist:isMus?inPl.checked:true,placements:props}}),'Đã duyệt và đăng')}},isMus?'Duyệt bài hát':isVid?'Duyệt video':'Duyệt và đăng')
       ],true);
       cls=m.close;
     };
-    return subs.length?h('div',{},...subs.map(s=>{
-    const props=Array.isArray(s.proposed_placements)?s.proposed_placements:[];
-    const propTxt=props.length?('Đề xuất vị trí: '+props.map(p=>`${p.slot_id} (${Math.round(p.focal_x)}%, ${Math.round(p.focal_y)}%, ${Number(p.zoom||1).toFixed(1)}×)`).join(', ')):'';
-    const emailTag=s.uploader_email?(' · Google: '+s.uploader_email):'';
-    const isVid=s.kind==='video',isMus=s.kind==='music';
-    const mediaThumb=s.thumb_url||s.thumb||s.file||s.storage_url;
-    const durTag=isVid&&s.duration?(' · '+Math.floor(s.duration/60)+':'+(Math.round(s.duration%60)<10?'0':'')+Math.round(s.duration%60)):'';
-    const srcTag=s.source_type&&s.source_type!=='upload'?(' ['+s.source_type.toUpperCase()+']'):'';
-    const mediaPreview=(mediaThumb&&(s.kind==='photo'||isVid||s.thumb_url))
-      ? h('img',{src:mediaThumb&&/^https?:\/\//.test(mediaThumb)?mediaThumb:U(mediaThumb),alt:'Bấm để xem trước',style:'cursor:pointer',title:'Bấm để xem trước trước khi duyệt',onclick:()=>previewSub(s)})
-      : h('div',{class:'note',style:'cursor:pointer;display:grid;place-items:center;font-weight:700',onclick:()=>previewSub(s)},isMus?'♪ NHẠC':'“');
-    return h('div',{class:'sub'},mediaPreview,h('div',{},h('b',{},(isMus?('♪ '+(s.title||'Đề xuất nhạc')+(s.artist?' — '+s.artist:'')):isVid?('▶ '+(s.title||'Video của '+s.name)+durTag):(s.kind==='photo'?(s.title||'Ảnh của '+s.name):'Câu chuyện'))+srcTag),h('p',{},(s.kind==='photo'||isVid||isMus)?(s.caption||'Không có chú thích'):s.text),propTxt?h('p',{class:'mute'},propTxt):null,h('small',{class:'mute'},'Gửi bởi '+s.name+emailTag+(s.year?' · '+s.year:'')+' · '+date(s.created)),h('div',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>previewSub(s)},isMus?'♪ Nghe thử & duyệt':isVid?'▶ Xem trước video':'Xem trước'),h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:props,in_playlist:true}}),'Đã duyệt và đăng')},isMus?'Duyệt vào Playlist':isVid?'Duyệt video':(props.length?'Duyệt kèm vị trí':'Duyệt')),props.length?h('button',{class:'btn sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:[]}}),'Đã duyệt (bỏ qua vị trí)')},'Duyệt không gắn ô'):null,h('button',{class:'btn danger sm',type:'button',onclick:()=>previewSub(s)},'Từ chối…'))))
-  })):h('p',{class:'empty'},'Chưa có đóng góp nào đang chờ. Thành viên gửi ảnh/video/nhạc ở trang Gửi ảnh tự do (/upload/) hoặc Đóng góp (/contribute/).');
+    const drawSubs=()=>{
+      if(!subs.length){
+        bulkBox.replaceChildren();
+        listBox.replaceChildren(h('p',{class:'empty'},'Chưa có đóng góp nào đang chờ.'));
+        return;
+      }
+      bulkBox.replaceChildren(h('div',{class:'toolbar'},
+        h('button',{class:'btn sm',type:'button',onclick:()=>{subs.forEach(x=>sel.add(x.id));drawSubs()}},'Chọn tất cả ('+subs.length+')'),
+        sel.size?h('button',{class:'btn sm',type:'button',onclick:()=>{sel.clear();drawSubs()}},'Bỏ chọn'):null,
+        sel.size?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/bulk',{json:{action:'approve_selected',ids:[...sel]}}),'Đã duyệt '+sel.size+' mục')},'Duyệt đã chọn ('+sel.size+')'):null,
+        h('button',{class:'btn pri sm',type:'button',onclick:async()=>{if(await confirmBox('Duyệt tất cả '+subs.length+' đóng góp đang chờ?','Duyệt tất cả'))act(()=>api('/admin/submissions/bulk',{json:{action:'approve_all_pending'}}),'Đã duyệt tất cả đang chờ')}},'Duyệt tất cả đang chờ'),
+        sel.size?h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Từ chối '+sel.size+' mục đã chọn?','Từ chối'))act(()=>api('/admin/submissions/bulk',{json:{action:'reject_selected',ids:[...sel]}}),'Đã từ chối '+sel.size+' mục')}},'Từ chối chọn'):null,
+        sel.size?h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa vĩnh viễn '+sel.size+' mục đã chọn?'))act(()=>api('/admin/submissions/bulk',{json:{action:'delete_selected',ids:[...sel]}}),'Đã xóa '+sel.size+' mục')}},'Xóa chọn'):null
+      ));
+      listBox.replaceChildren(...subs.map(s=>{
+        const props=Array.isArray(s.proposed_placements)?s.proposed_placements:[];
+        const emailTag=s.uploader_email?(' · Google: '+s.uploader_email):'';
+        const isVid=s.kind==='video',isMus=s.kind==='music';
+        const mediaThumb=s.thumb_url||s.thumb||s.file||s.storage_url;
+        const srcTag=s.source_type&&s.source_type!=='upload'?(' ['+s.source_type.toUpperCase()+']'):'';
+        const mediaPreview=(mediaThumb&&(s.kind==='photo'||isVid||s.thumb_url))
+          ? h('img',{src:mediaThumb&&/^https?:\/\//.test(mediaThumb)?mediaThumb:U(mediaThumb),alt:'Xem trước',style:'cursor:pointer',onclick:()=>previewSub(s)})
+          : h('div',{class:'note',style:'cursor:pointer;display:grid;place-items:center;font-weight:700',onclick:()=>previewSub(s)},isMus?'♪ NHẠC':'“');
+        return h('div',{class:'sub'},
+          h('input',{type:'checkbox',checked:sel.has(s.id),style:'width:18px;height:18px;margin-top:6px',onclick:()=>{sel.has(s.id)?sel.delete(s.id):sel.add(s.id);drawSubs()}}),
+          mediaPreview,
+          h('div',{},
+            h('b',{},(isMus?('♪ '+(s.title||'Đề xuất nhạc')+(s.artist?' — '+s.artist:'')):isVid?('▶ '+(s.title||'Video của '+s.name)):(s.kind==='photo'?(s.title||'Ảnh của '+s.name):'Câu chuyện'))+srcTag),
+            h('p',{},(s.kind==='photo'||isVid||isMus)?(s.caption||'Không có chú thích'):s.text),
+            driveLinksEl(s.drive_links,s.storage_url),
+            h('small',{class:'mute'},'Gửi bởi '+s.name+emailTag+(s.year?' · '+s.year:'')+' · '+date(s.created)),
+            h('div',{class:'acts'},
+              h('button',{class:'btn sm',type:'button',onclick:()=>previewSub(s)},'Xem trước'),
+              h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:props,in_playlist:true}}),'Đã duyệt và đăng')},'Duyệt'),
+              h('button',{class:'btn danger sm',type:'button',onclick:()=>previewSub(s)},'Từ chối…')
+            )
+          )
+        );
+      }));
+    };
+    drawSubs();wrap.append(bulkBox,listBox);return wrap;
   };
-  const Guest=()=>{const pend=gb.filter(x=>!x.approved),ok=gb.filter(x=>x.approved);const item=(x,p)=>h('div',{class:'note'},h('p',{},x.text),h('small',{},x.name+' · '+date(x.created)),h('div',{class:'acts'},p?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/guestbook/'+x.id+'/approve',{method:'POST'}),'Đã duyệt')},'Duyệt'):null,h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa lời nhắn này?'))act(()=>api('/guestbook/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa')));
+
+  const WikiTab=()=>{
+    let fType='',fStat='',fAuthor='';
+    const sel=new Set(),wrap=h('div'),listBox=h('div');
+    const stMap={draft:'Nháp',pending:'Chờ duyệt',published:'Đã xuất bản',rejected:'Từ chối'};
+    const previewWiki=p=>{
+      const rejIn=h('input',{maxLength:200,placeholder:'Lý do từ chối (nếu từ chối)'});
+      const curTxt=p.current_target?JSON.stringify(p.current_target,null,2):'(Tạo mới — chưa có bản cũ)';
+      const newTxt=JSON.stringify(p.payload||{},null,2);
+      const body=h('div',{},
+        h('p',{class:'mute'},`Loại: ${p.target_type} · ${p.action==='edit'?'Chỉnh sửa':'Tạo mới'} · Gửi bởi: ${p.author_name} · ${date(p.created)}`),
+        driveLinksEl(p.drive_links,newTxt),
+        h('div',{class:'row2'},
+          h('div',{},h('b',{},'Nội dung hiện tại'),h('pre',{class:'note',style:'white-space:pre-wrap;font-size:12px'},curTxt)),
+          h('div',{},h('b',{},'Nội dung đề xuất'),h('pre',{class:'note',style:'white-space:pre-wrap;font-size:12px'},newTxt))
+        ),
+        fld('Lý do từ chối (nếu từ chối)',rejIn)
+      );
+      let cls;
+      const m=modal('Đề xuất Wiki: '+p.title,body,[
+        p.status==='pending'?h('button',{class:'btn danger',type:'button',onclick:()=>{cls();act(()=>api('/admin/wiki/proposals/'+p.id+'/reject',{json:{reason:rejIn.value.trim()}}),'Đã từ chối đề xuất')}},'Từ chối'):null,
+        h('button',{class:'btn',type:'button',onclick:()=>cls()},'Đóng'),
+        p.status==='pending'?h('button',{class:'btn pri',type:'button',onclick:()=>{cls();act(()=>api('/admin/wiki/proposals/'+p.id+'/approve',{method:'POST',json:{}}),'Đã duyệt & xuất bản vào website')}},'Duyệt & Xuất bản'):null
+      ],true);
+      cls=m.close;
+    };
+    const drawW=()=>{
+      const fl=wiki.filter(p=>(!fType||p.target_type===fType)&&(!fStat||p.status===fStat)&&(!fAuthor||norm((p.author_name||'')+' '+(p.title||'')).includes(norm(fAuthor))));
+      listBox.replaceChildren(
+        h('div',{class:'toolbar'},
+          sel.size?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/wiki/proposals/bulk',{json:{action:'approve',ids:[...sel]}}),'Đã duyệt '+sel.size+' đề xuất')},'Duyệt đã chọn ('+sel.size+')'):null,
+          sel.size?h('button',{class:'btn danger sm',type:'button',onclick:()=>act(()=>api('/admin/wiki/proposals/bulk',{json:{action:'reject',ids:[...sel]}}),'Đã từ chối '+sel.size+' đề xuất')},'Từ chối chọn'):null,
+          h('button',{class:'btn sm',type:'button',onclick:async()=>{
+            const logs=await api('/admin/wiki/audit').catch(()=>[]);
+            modal('Lịch sử thay đổi Wiki',h('div',{},...(logs.length?logs.map(l=>h('div',{class:'note'},h('b',{},'#'+l.proposal_id+' · '+l.action+' · '+l.actor),' ',h('small',{class:'mute'},date(l.created)),h('p',{},l.note||''))):[h('p',{class:'empty'},'Chưa có lịch sử.')])),[],true);
+          }},'Lịch sử thay đổi')
+        ),
+        ...(fl.length?fl.map(p=>h('div',{class:'note'},
+          h('div',{class:'toolbar'},
+            p.status==='pending'?h('input',{type:'checkbox',checked:sel.has(p.id),onclick:()=>{sel.has(p.id)?sel.delete(p.id):sel.add(p.id);drawW()}}):null,
+            h('b',{},`[${p.target_type.toUpperCase()}] ${p.title}`),
+            h('span',{class:'pill'},stMap[p.status]||p.status)
+          ),
+          h('small',{class:'mute'},'Gửi bởi '+p.author_name+' · '+date(p.created)),
+          driveLinksEl(p.drive_links,''),
+          h('div',{class:'acts'},
+            h('button',{class:'btn sm',type:'button',onclick:()=>previewWiki(p)},'Xem & so sánh'),
+            p.status==='pending'?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/wiki/proposals/'+p.id+'/approve',{method:'POST',json:{}}),'Đã duyệt & xuất bản')},'Duyệt & Xuất bản'):null
+          )
+        )):[h('p',{class:'empty'},'Không có đề xuất Wiki nào.')])
+      );
+    };
+    const tb=h('div',{class:'toolbar'},
+      h('select',{onchange:e=>{fType=e.target.value;drawW()}},opt('','Mọi loại'),opt('member','Thành viên'),opt('chapter','Chương'),opt('story','Chuyện lớp'),opt('b1k40','B1K40'),opt('yearbook','Kỷ yếu'),opt('timeline','Mốc thời gian')),
+      h('select',{onchange:e=>{fStat=e.target.value;drawW()}},opt('','Mọi trạng thái'),opt('pending','Chờ duyệt'),opt('published','Đã xuất bản'),opt('rejected','Từ chối'),opt('draft','Nháp')),
+      h('input',{class:'grow',placeholder:'Lọc theo người gửi hoặc tiêu đề…',oninput:e=>{fAuthor=e.target.value;drawW()}})
+    );
+    drawW();wrap.append(tb,listBox);return wrap;
+  };
+
+  const YearbookTab=()=>{
+    return ybPages.length?h('div',{},...ybPages.map(pg=>h('div',{class:'note'},
+      h('b',{},pg.title+' '),h('span',{class:'pill'},pg.status==='approved'?'Đã xuất bản':(pg.status==='rejected'?'Từ chối':'Chờ duyệt')),
+      h('p',{},(pg.subtitle||'')+' · '+(Array.isArray(pg.layout)?pg.layout.length:0)+' khối nội dung'),
+      driveLinksEl(pg.drive_links,''),
+      h('small',{class:'mute'},'Biên soạn: '+(pg.author||'B1K40')+' · '+date(pg.created)),
+      h('div',{class:'acts'},
+        pg.status!=='approved'?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/yearbook/pages/'+pg.id+'/approve',{method:'POST'}),'Đã xuất bản trang kỷ yếu')},'Duyệt xuất bản'):null,
+        pg.status==='pending'?h('button',{class:'btn danger sm',type:'button',onclick:()=>act(()=>api('/admin/yearbook/pages/'+pg.id+'/reject',{json:{reason:'Cần chỉnh sửa thêm'}}),'Đã từ chối')},'Từ chối'):null,
+        h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa trang kỷ yếu này?'))act(()=>api('/admin/yearbook/pages/'+pg.id,{method:'DELETE'}),'Đã xóa')}},'Xóa')
+      )
+    ))):h('p',{class:'empty'},'Chưa có trang kỷ yếu cộng đồng nào.');
+  };
+
+  const Guest=()=>{const pend=gb.filter(x=>!x.approved),ok=gb.filter(x=>x.approved);
+    const item=(x,p)=>h('div',{class:'note'},h('p',{},x.text),driveLinksEl(x.drive_links,x.text),h('small',{},(x.is_anonymous?'[Ẩn danh · tên gốc: '+x.name+']':x.name)+' · '+date(x.created)),h('div',{class:'acts'},p?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/guestbook/'+x.id+'/approve',{method:'POST'}),'Đã duyệt')},'Duyệt'):null,h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa lời nhắn này?'))act(()=>api('/guestbook/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa')));
     return h('div',{},h('div',{class:'card'},h('h3',{},'Chờ duyệt ('+pend.length+')'),...(pend.length?pend.map(x=>item(x,1)):[h('p',{class:'mute'},'Không có lời nhắn nào chờ duyệt.')])),h('div',{class:'card'},h('h3',{},'Đã đăng ('+ok.length+')'),...(ok.length?ok.map(x=>item(x,0)):[h('p',{class:'mute'},'Chưa có lời nhắn nào được đăng.')])))};
-  const Stories=()=>h('div',{},h('p',{},h('button',{class:'btn pri',type:'button',onclick:()=>edit(null)},'Thêm câu chuyện / quote')),...(stories.length?stories.map(x=>h('div',{class:'note'},h('p',{},x.text),h('small',{},(x.kind==='quote'?'Quote':'Câu chuyện')+(x.author?' · '+x.author:'')+(x.secret?' · Bí mật':'')),h('div',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>edit(x)},'Sửa'),h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa mục này?'))act(()=>api('/stories/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa')))):[h('p',{class:'empty'},'Chưa có câu chuyện nào.')]));
-  function edit(x){const f={text:h('textarea',{value:x?x.text:'',maxLength:400}),author:h('input',{value:x?x.author||'':'',maxLength:40}),kind:h('select',{},opt('quote','Quote kinh điển',!x||x.kind==='quote'),opt('story','Câu chuyện',x&&x.kind==='story')),sec:h('input',{type:'checkbox',checked:!!(x&&x.secret)})};
-    const mo=modal(x?'Sửa':'Thêm câu chuyện',h('div',{},fld('Nội dung',f.text),h('div',{class:'row2'},fld('Ai nói / ai kể',f.author),fld('Loại',f.kind)),h('label',{class:'chk'},f.sec,'Bí mật (chỉ hiện trong Phòng kín)')),[h('button',{class:'btn',type:'button',onclick:()=>mo.close()},'Hủy'),h('button',{class:'btn pri',type:'button',onclick:async()=>{if(!f.text.value.trim())return toast('Hãy nhập nội dung',1);const b={text:f.text.value.trim(),author:f.author.value,kind:f.kind.value,secret:f.sec.checked};mo.close();act(()=>x?api('/stories/'+x.id,{method:'PATCH',json:b}):api('/stories',{json:{...b,secret:b.secret?1:0}}),'Đã lưu')}},'Lưu')])}
-  const Caps=()=>caps.length?h('div',{},...caps.map(x=>h('div',{class:'note'},h('p',{},x.text),h('small',{},x.name+' · mở ngày '+x.open_at.split('-').reverse().join('/')),h('div',{class:'acts'},h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa lá thư này?'))act(()=>api('/capsules/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa'))))):h('p',{class:'empty'},'Chưa có lá thư nào trong hộp thời gian.');
-  const T=[['subs','Đóng góp',subs.length,Subs],['gb','Lưu bút',gb.filter(x=>!x.approved).length,Guest],['stories','Câu chuyện',0,Stories],['caps','Thư ('+caps.length+')',0,Caps]];
+
+  const Stories=()=>{
+    const pendS=stories.filter(x=>x.status==='pending'),okS=stories.filter(x=>x.status!=='pending'&&x.status!=='rejected');
+    const pendC=cmts.filter(c=>!c.approved);
+    return h('div',{},
+      h('p',{},h('button',{class:'btn pri',type:'button',onclick:()=>edit(null)},'Thêm câu chuyện / bài B1K40')),
+      pendS.length?h('div',{class:'card'},h('h3',{},'Bài viết chờ duyệt ('+pendS.length+')'),...pendS.map(x=>h('div',{class:'note'},
+        h('b',{},(x.title||'Bài viết')+' ['+(x.topic||x.kind)+']'),
+        h('p',{},x.text),driveLinksEl(x.drive_links,x.text),
+        h('small',{},(x.author||'B1K40')+' · '+date(x.created)),
+        h('div',{class:'acts'},
+          h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/stories/'+x.id+'/approve',{method:'POST'}),'Đã duyệt & xuất bản bài viết')},'Duyệt xuất bản'),
+          h('button',{class:'btn danger sm',type:'button',onclick:()=>act(()=>api('/admin/stories/'+x.id+'/reject',{json:{reason:'Chưa phù hợp'}}),'Đã từ chối')},'Từ chối')
+        )
+      ))):null,
+      pendC.length?h('div',{class:'card'},h('h3',{},'Bình luận chờ duyệt ('+pendC.length+')'),...pendC.map(c=>h('div',{class:'note'},
+        h('p',{},c.text),h('small',{},c.author+' trên "'+(c.story_title||'Bài viết')+'" · '+date(c.created)),
+        h('div',{class:'acts'},
+          h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/comments/'+c.id+'/approve',{method:'POST'}),'Đã duyệt bình luận')},'Duyệt'),
+          h('button',{class:'btn danger sm',type:'button',onclick:()=>act(()=>api('/admin/comments/'+c.id,{method:'DELETE'}),'Đã xóa bình luận')},'Xóa')
+        )
+      ))):null,
+      h('div',{class:'card'},h('h3',{},'Đã xuất bản ('+okS.length+')'),...(okS.length?okS.map(x=>h('div',{class:'note'},
+        x.title?h('b',{},x.title+' ['+(x.topic||x.kind)+']'):null,
+        h('p',{},x.text),driveLinksEl(x.drive_links,x.text),
+        h('small',{},(x.kind==='quote'?'Quote':x.kind==='b1k40'?'B1K40':'Chuyện lớp')+(x.author?' · '+x.author:'')+(x.created?' · '+date(x.created):'')+(x.secret?' · Phòng kín':'')),
+        h('div',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>edit(x)},'Sửa'),h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa mục này?'))act(()=>api('/stories/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa'))
+      )):[h('p',{class:'empty'},'Chưa có câu chuyện nào.')]))
+    );
+  };
+
+  function edit(x){const f={title:h('input',{value:x?x.title||'':'',maxLength:140}),text:h('textarea',{value:x?x.text:'',maxLength:6000}),author:h('input',{value:x?x.author||'':'',maxLength:60}),topic:h('input',{value:x?x.topic||'Chuyện lớp':'Chuyện lớp',maxLength:50}),kind:h('select',{},opt('story','Chuyện lớp',!x||x.kind==='story'),opt('b1k40','B1K40',x&&x.kind==='b1k40'),opt('quote','Quote kinh điển',x&&x.kind==='quote')),sec:h('input',{type:'checkbox',checked:!!(x&&x.secret)})};
+    const mo=modal(x?'Sửa bài viết':'Thêm câu chuyện / B1K40',h('div',{},fld('Tiêu đề',f.title),fld('Nội dung',f.text),h('div',{class:'row2'},fld('Tác giả',f.author),fld('Chủ đề',f.topic)),fld('Loại',f.kind),h('label',{class:'chk'},f.sec,'Bí mật (chỉ hiện trong Phòng kín)')),[h('button',{class:'btn',type:'button',onclick:()=>mo.close()},'Hủy'),h('button',{class:'btn pri',type:'button',onclick:async()=>{if(!f.text.value.trim())return toast('Hãy nhập nội dung',1);const b={title:f.title.value.trim(),text:f.text.value.trim(),author:f.author.value,topic:f.topic.value,kind:f.kind.value,secret:f.sec.checked};mo.close();act(()=>x?api('/stories/'+x.id,{method:'PATCH',json:b}):api('/stories',{json:{...b,secret:b.secret?1:0}}),'Đã lưu')}},'Lưu')])}
+
+  const Caps=()=>caps.length?h('div',{},...caps.map(x=>h('div',{class:'note'},
+    x.subject?h('b',{},x.subject):null,
+    h('p',{},x.text),driveLinksEl(x.drive_links,x.text),
+    h('small',{},'Từ: '+x.name+(x.recipient?' → Gửi tới: '+x.recipient:'')+(x.created?' · Gửi ngày '+date(x.created):'')+' · Mở ngày '+fmtDateVN(x.open_at)),
+    h('div',{class:'acts'},h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa lá thư này?'))act(()=>api('/capsules/'+x.id,{method:'DELETE'}),'Đã xóa')}},'Xóa'))
+  ))):h('p',{class:'empty'},'Chưa có lá thư nào trong hộp thời gian.');
+
+  const wikiPend=wiki.filter(x=>x.status==='pending').length;
+  const ybPend=ybPages.filter(x=>x.status==='pending').length;
+  const stPend=stories.filter(x=>x.status==='pending').length+cmts.filter(c=>!c.approved).length;
+  const T=[['subs','Đóng góp',subs.length,Subs],['wiki','Đề xuất Wiki',wikiPend,WikiTab],['yb','Kỷ yếu',ybPend,YearbookTab],['gb','Lưu bút',gb.filter(x=>!x.approved).length,Guest],['stories','Chuyện lớp & B1K40',stPend,Stories],['caps','Thư ('+caps.length+')',0,Caps]];
   T.forEach(([k,t,n])=>bar.append(h('button',{type:'button','data-k':k,onclick:()=>show(k)},t,n?h('span',{class:'pill'},String(n)):null)));
   const show=k=>{CTAB=k;$$('button',bar).forEach(b=>b.classList.toggle('on',b.dataset.k===k));box.replaceChildren(T.find(t=>t[0]===k)[3]())};
-  root.append(bar,box);show(subs.length?'subs':gb.some(x=>!x.approved)?'gb':(CTAB||'stories'));
+  root.append(bar,box);show(CTAB||(subs.length?'subs':wikiPend?'wiki':stPend?'stories':gb.some(x=>!x.approved)?'gb':'stories'));
 }
 /* ======================= Nhạc & Playlist ======================= */
 async function Music(root){

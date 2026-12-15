@@ -21,8 +21,14 @@
       <p class="ed-inline-meta" id="gb-meta">THPT Chuyên Lê Quý Đôn</p>
 
       <form class="raw-form gb-form" id="gform">
-        <label>Tên bạn<input id="gb-name" name="name" required maxlength="60" placeholder="Tên hoặc biệt danh"></label>
-        <label>Lời nhắn<textarea id="gb-text" name="text" required maxlength="600" rows="4" placeholder="Viết vài dòng để lại cho B1K40"></textarea></label>
+        <div class="gb-mode-row" role="radiogroup" aria-label="Chế độ hiển thị tên">
+          <label class="gb-radio"><input type="radio" name="anon_mode" value="named" checked> <span>Hiện tên của tôi</span></label>
+          <label class="gb-radio"><input type="radio" name="anon_mode" value="anon"> <span>Gửi ẩn danh</span></label>
+        </div>
+        <label id="gb-name-wrap">Tên bạn<input id="gb-name" name="name" required maxlength="60" placeholder="Tên hoặc biệt danh"></label>
+        <p class="gb-anon-hint" id="gb-anon-hint" hidden>Lời nhắn sẽ hiển thị công khai dưới tên <strong>Ẩn danh</strong> và không để lộ thông tin cá nhân của bạn.</p>
+        <label>Lời nhắn<textarea id="gb-text" name="text" required maxlength="1000" rows="4" placeholder="Viết vài dòng để lại cho B1K40"></textarea></label>
+        <label>Link Google Drive đính kèm (không bắt buộc)<input id="gb-drive" name="drive_links" type="text" maxlength="1000" placeholder="https://drive.google.com/..."></label>
         <div class="gb-form-act">
           <button class="btn-ink" type="submit">Gửi lưu bút</button>
           <span class="msg" role="status" aria-live="polite"></span>

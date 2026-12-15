@@ -16,20 +16,38 @@
   <!-- KHUNG XƯƠNG 6 (`/stories/`): paper (light reading column + narrow side-margin photo <30%) | Mở đầu: light-reading-column-side-margin -->
   <section class="st-editorial" data-surface="paper-read" data-opening="light-reading-column-side-margin" data-tone="noon" data-wm-tone="paper">
     <header class="st-head">
-      <p class="about-kicker">B1K40 · B1asting Elements</p>
-      <h1 class="ed-mega m-mask"><span>Chuyện lớp</span></h1>
-      <p class="ed-inline-meta" id="stories-meta" hidden></p>
+      <p class="about-kicker">B1K40 · B1asting Elements · Diễn đàn kỷ niệm</p>
+      <div class="mh-head-row">
+        <div>
+          <h1 class="ed-mega m-mask"><span>Chuyện lớp</span></h1>
+          <p class="ed-inline-meta" id="stories-meta" hidden></p>
+        </div>
+        <button class="btn-ink" id="st-open-write" type="button">+ Viết bài chia sẻ</button>
+      </div>
     </header>
+
+    <div class="st-toolbar" role="search" aria-label="Tìm kiếm và lọc chuyện lớp">
+      <input id="st-q" type="search" placeholder="Tìm tiêu đề, nội dung, tác giả…">
+      <div class="st-topics" id="st-topics" role="tablist" aria-label="Chủ đề"></div>
+    </div>
 
     <div class="st-grid">
       <article class="st-col">
         <div id="stories-feed-wrap" hidden>
           <div class="stories-feed" id="clips"></div>
+          <div class="st-more-wrap" id="st-more-wrap" hidden>
+            <button class="btn-ink" id="st-more-btn" type="button">Tải thêm bài viết</button>
+          </div>
         </div>
-        <p class="st-empty" id="stories-empty">Chưa có chuyện lớp nào.</p>
+        <p class="st-empty" id="stories-empty">Chưa có chuyện lớp nào. Hãy bấm “+ Viết bài chia sẻ” để mở đầu câu chuyện của lớp!</p>
+        <div class="st-mine-wrap" id="st-mine-wrap" hidden>
+          <h2 class="lt-form-h">Bài bạn đã gửi</h2>
+          <div id="st-mine-list"></div>
+        </div>
         <div class="st-actions">
           <a class="link-pen" href="/film-roll/">Mở cuộn phim</a>
           <a class="link-pen" href="/guestbook/">Viết lưu bút</a>
+          <a class="link-pen" href="/contribute/">Đóng góp kiểu Wiki</a>
         </div>
       </article>
 
@@ -49,6 +67,80 @@
       </aside>
     </div>
   </section>
+
+  <!-- Modal Viết bài chia sẻ -->
+  <div class="mh-modal" id="st-write-modal" role="dialog" aria-modal="true" aria-labelledby="st-write-h" hidden>
+    <div class="mh-modal-card">
+      <div class="mh-modal-head">
+        <h2 id="st-write-h">Viết bài Chuyện lớp</h2>
+        <button class="mh-modal-close" id="st-write-close" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p class="mh-auth-note">Bài viết sẽ chuyển sang trạng thái <strong>Chờ duyệt</strong> và xuất bản công khai sau khi quản trị viên duyệt.</p>
+      <form class="raw-form" id="st-write-form">
+        <div class="mh-field">
+          <label for="st-f-title">Tiêu đề bài viết</label>
+          <input id="st-f-title" name="title" type="text" maxlength="140" required placeholder="Ví dụ: Buổi học cuối cùng dưới hàng phượng">
+        </div>
+        <div class="mh-sug-grid">
+          <div class="mh-field">
+            <label for="st-f-author">Tác giả</label>
+            <input id="st-f-author" name="author" type="text" maxlength="60" required placeholder="Tên hoặc biệt danh">
+          </div>
+          <div class="mh-field">
+            <label for="st-f-topic">Chủ đề / Tag</label>
+            <select id="st-f-topic" name="topic">
+              <option value="Chuyện lớp">Chuyện lớp</option>
+              <option value="Thầy cô">Thầy cô</option>
+              <option value="Bạn bè">Bạn bè</option>
+              <option value="Sự kiện">Sự kiện</option>
+              <option value="Cảm nghĩ">Cảm nghĩ</option>
+              <option value="B1K40">B1K40</option>
+            </select>
+          </div>
+        </div>
+        <div class="mh-field">
+          <label for="st-f-text">Nội dung câu chuyện</label>
+          <textarea id="st-f-text" name="text" rows="6" maxlength="6000" required placeholder="Kể lại kỉ niệm đáng nhớ của bạn..."></textarea>
+        </div>
+        <div class="mh-field">
+          <label for="st-f-img">Ảnh minh họa (JPG, PNG, WebP · không bắt buộc)</label>
+          <input id="st-f-img" name="image" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <div class="mh-field">
+          <label for="st-f-drive">Link Google Drive đính kèm (không bắt buộc)</label>
+          <input id="st-f-drive" name="drive_links" type="text" maxlength="1000" placeholder="https://drive.google.com/...">
+        </div>
+        <div class="gb-form-act">
+          <button class="btn-wave" id="st-f-submit" type="submit">Gửi bài chờ duyệt</button>
+          <span class="msg" id="st-f-msg" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Chi tiết bài viết & Bình luận -->
+  <div class="mh-modal" id="st-detail-modal" role="dialog" aria-modal="true" aria-labelledby="st-det-title" hidden>
+    <div class="mh-modal-card st-detail-card">
+      <div class="mh-modal-head">
+        <h2 id="st-det-title">Chi tiết bài viết</h2>
+        <button class="mh-modal-close" id="st-det-close" type="button" aria-label="Đóng">×</button>
+      </div>
+      <div id="st-det-body"></div>
+      <hr class="st-hr">
+      <h3 class="lt-form-h">Bình luận</h3>
+      <div id="st-det-comments"></div>
+      <form class="raw-form st-cmt-form" id="st-cmt-form">
+        <div class="mh-sug-grid">
+          <div class="mh-field"><label for="st-c-author">Tên của bạn</label><input id="st-c-author" required maxlength="60" placeholder="Tên hoặc biệt danh"></div>
+          <div class="mh-field"><label for="st-c-text">Bình luận</label><input id="st-c-text" required maxlength="1000" placeholder="Viết bình luận (chờ duyệt)…"></div>
+        </div>
+        <div class="gb-form-act">
+          <button class="btn-wave" type="submit">Gửi bình luận</button>
+          <span class="msg" id="st-c-msg" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </div>
+  </div>
 </main>
 <script src="/config.js"></script>
 <script src="/js/motion.js"></script>

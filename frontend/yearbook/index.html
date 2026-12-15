@@ -21,6 +21,7 @@
       <p class="ed-outline">B1K40</p>
       <p class="ed-inline-meta" id="yb-count">4 khung ảnh</p>
       <div class="yb-acts">
+        <button class="btn-wave" id="yb-open-builder" type="button">+ Xây dựng trang kỷ yếu</button>
         <a class="btn-cta" href="/film-roll/">Mở cuộn phim</a>
         <a class="link-pen" href="/chapters/">Xem các chương</a>
       </div>
@@ -60,9 +61,50 @@
     </div>
   </section>
 
+  <!-- Các trang Kỷ yếu cộng đồng đã duyệt -->
   <section class="yb-colophon" data-surface="cream" data-tone="noon" data-wm-tone="paper">
-    <p class="ed-inline-meta">THPT Chuyên Lê Quý Đôn · B1K40</p>
+    <div class="yb-comm-head">
+      <h2 class="ed-sec-h m-mask"><span>Trang kỷ yếu cộng đồng</span></h2>
+      <p class="ed-inline-meta">Mọi thành viên có thể tự dàn trang ảnh &amp; văn bản bằng kéo thả rồi gửi quản trị viên duyệt xuất bản.</p>
+    </div>
+    <div class="yb-comm-pages" id="yb-comm-pages"></div>
+    <p class="st-empty" id="yb-comm-empty">Chưa có trang kỷ yếu cộng đồng nào được xuất bản. Bấm “+ Xây dựng trang kỷ yếu” để tạo trang đầu tiên!</p>
   </section>
+
+  <!-- Modal Trình dựng trang Kỷ yếu kéo thả -->
+  <div class="mh-modal" id="yb-builder-modal" role="dialog" aria-modal="true" aria-labelledby="yb-bld-h" hidden>
+    <div class="mh-modal-card yb-bld-card">
+      <div class="mh-modal-head">
+        <h2 id="yb-bld-h">Xây dựng trang Kỷ yếu (Kéo thả)</h2>
+        <button class="mh-modal-close" id="yb-bld-close" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p class="mh-auth-note">Thêm khối văn bản, trích dẫn hoặc ảnh, kéo thả để sắp xếp thứ tự, xem trước rồi gửi quản trị viên duyệt trước khi xuất bản.</p>
+      <div class="mh-sug-grid">
+        <div class="mh-field"><label for="yb-b-title">Tiêu đề trang kỷ yếu</label><input id="yb-b-title" maxlength="140" placeholder="Ví dụ: Kỷ niệm chuyến dã ngoại cuối cấp"></div>
+        <div class="mh-field"><label for="yb-b-author">Người biên soạn</label><input id="yb-b-author" maxlength="60" placeholder="Tên hoặc biệt danh"></div>
+      </div>
+      <div class="mh-sug-grid">
+        <div class="mh-field"><label for="yb-b-sub">Phụ đề / Thời gian</label><input id="yb-b-sub" maxlength="200" placeholder="Ví dụ: Tháng 05/2026"></div>
+        <div class="mh-field"><label for="yb-b-drive">Link Google Drive đính kèm (không bắt buộc)</label><input id="yb-b-drive" maxlength="1000" placeholder="https://drive.google.com/..."></div>
+      </div>
+
+      <div class="yb-bld-tools">
+        <button class="mh-sub-btn" id="yb-add-text" type="button">+ Khối văn bản</button>
+        <button class="mh-sub-btn" id="yb-add-quote" type="button">+ Trích dẫn</button>
+        <button class="mh-sub-btn" id="yb-add-photo" type="button">+ Khối ảnh</button>
+        <button class="mh-mtab" id="yb-toggle-prev" type="button">Xem trước trang</button>
+      </div>
+
+      <div class="yb-bld-blocks" id="yb-bld-blocks" aria-label="Danh sách khối kéo thả"></div>
+      <div class="yb-bld-preview" id="yb-bld-preview" hidden></div>
+
+      <div class="gb-form-act">
+        <button class="btn-wave" id="yb-bld-submit" type="button">Gửi duyệt xuất bản</button>
+        <button class="mh-mtab" id="yb-bld-draft" type="button">Lưu bản nháp</button>
+        <span class="msg" id="yb-bld-msg" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+  </div>
 </main>
 <script src="/config.js"></script>
 <script src="/js/motion.js"></script>

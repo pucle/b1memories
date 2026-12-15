@@ -34,7 +34,15 @@
         <span class="roll-count" id="count" hidden></span>
         <span class="m-tc-live" aria-label="Đồng hồ cuộn phim">00:00:00</span>
       </div>
-      <button class="btn-cta" id="proj" type="button">Chiếu phim</button>
+      <div class="roll-bar-right">
+        <div class="roll-sizes" id="roll-sizes" role="group" aria-label="Kích thước ảnh cuộn phim">
+          <button type="button" class="mh-ctl-chip" data-rsize="sm" aria-pressed="false">Nhỏ</button>
+          <button type="button" class="mh-ctl-chip is-on" data-rsize="md" aria-pressed="true">Vừa</button>
+          <button type="button" class="mh-ctl-chip" data-rsize="lg" aria-pressed="false">Lớn</button>
+        </div>
+        <button class="btn-wave" id="roll-open-upload" type="button">+ Gửi ảnh kỉ niệm</button>
+        <button class="btn-cta" id="proj" type="button">Chiếu phim</button>
+      </div>
     </div>
   </section>
 
@@ -50,6 +58,56 @@
 
   <div class="liq-wave liq-roll-bot m-idle" data-scroll-track="1" aria-hidden="true">
     <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,30 C160,72 320,10 490,46 C660,78 810,12 970,44 C1080,66 1150,22 1200,38 L1200,80 L0,80 Z"></path></svg>
+  </div>
+
+  <!-- Modal Gửi nhiều ảnh tự do vào Cuộn phim -->
+  <div class="mh-modal" id="roll-upload-modal" role="dialog" aria-modal="true" aria-labelledby="roll-up-title" hidden>
+    <div class="mh-modal-card">
+      <div class="mh-modal-head">
+        <h2 id="roll-up-title">Gửi ảnh kỉ niệm vào Cuộn phim</h2>
+        <button class="mh-modal-close" id="roll-up-close" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p class="mh-auth-note">Chọn một hoặc nhiều ảnh (JPG, PNG, WebP · ≤ 6 MB/ảnh). Không bắt buộc chọn chương — quản trị viên sẽ duyệt và phân loại trước khi xuất bản vào Cuộn phim.</p>
+      <form class="raw-form" id="roll-up-form">
+        <div class="mh-field">
+          <label for="roll-up-files">Chọn ảnh kỉ niệm (có thể chọn nhiều ảnh cùng lúc)</label>
+          <input id="roll-up-files" type="file" accept="image/jpeg,image/png,image/webp" multiple required>
+        </div>
+        <div class="roll-up-prev" id="roll-up-prev" hidden></div>
+        <div class="mh-sug-grid">
+          <div class="mh-field">
+            <label for="roll-up-name">Tên người gửi</label>
+            <input id="roll-up-name" type="text" maxlength="60" placeholder="Tên hoặc biệt danh của bạn" required>
+          </div>
+          <div class="mh-field">
+            <label for="roll-up-year">Năm chụp (không bắt buộc)</label>
+            <input id="roll-up-year" type="number" min="2000" max="2040" placeholder="2025">
+          </div>
+        </div>
+        <div class="mh-sug-grid">
+          <div class="mh-field">
+            <label for="roll-up-chap">Chương (không bắt buộc)</label>
+            <select id="roll-up-chap"><option value="0">Để quản trị viên phân loại sau</option></select>
+          </div>
+          <div class="mh-field">
+            <label for="roll-up-cat">Chủ đề (không bắt buộc)</label>
+            <input id="roll-up-cat" type="text" maxlength="40" placeholder="Ví dụ: Ảnh lớp, Dã ngoại, Bế giảng">
+          </div>
+        </div>
+        <div class="mh-field">
+          <label for="roll-up-cap">Chú thích chung (không bắt buộc)</label>
+          <input id="roll-up-cap" type="text" maxlength="300" placeholder="Kỷ niệm đằng sau những tấm ảnh này...">
+        </div>
+        <div class="mh-field">
+          <label for="roll-up-drive">Link Google Drive chứa ảnh gốc chất lượng cao (không bắt buộc)</label>
+          <input id="roll-up-drive" type="url" maxlength="1000" placeholder="https://drive.google.com/...">
+        </div>
+        <div class="gb-form-act">
+          <button class="btn-wave" id="roll-up-submit" type="submit">Gửi duyệt vào Cuộn phim</button>
+          <span class="msg" id="roll-up-msg" role="status" aria-live="polite"></span>
+        </div>
+      </form>
+    </div>
   </div>
 </main>
 <script src="/config.js"></script>

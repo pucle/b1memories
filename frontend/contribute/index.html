@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Đóng góp kỷ niệm — B1K40</title>
+<title>Đóng góp kỷ niệm &amp; Wiki — B1K40</title>
 <link rel="icon" href="/assets/b1k40-logo-128.webp" type="image/webp">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/oswald-normal-700-vietnamese.woff2" as="font" type="font/woff2" crossorigin>
@@ -16,60 +16,103 @@
   <!-- KHUNG XƯƠNG 13 (`/contribute/`): cream-contrib > pink-contrib | Mở đầu: cream-contrib-split -->
   <section class="ctb-shell" data-surface="cream-contrib" data-opening="cream-contrib-split" data-tone="noon" data-wm-tone="paper">
     <header class="ctb-head">
-      <p class="about-kicker">B1K40 · B1asting Elements</p>
+      <p class="about-kicker">B1K40 · B1asting Elements · Đóng góp cộng đồng</p>
       <h1 class="ed-mega m-mask"><span>Đóng góp</span></h1>
-      <p class="ed-inline-meta">THPT Chuyên Lê Quý Đôn</p>
+      <p class="ed-inline-meta">Mọi nội dung bạn đề xuất đều được quản trị viên kiểm duyệt trước khi xuất bản công khai.</p>
+      <div class="ctb-quick-links">
+        <a class="btn-wave" href="/upload/">Tải ảnh / video / nhạc (Google) ↗</a>
+        <a class="link-pen" href="/film-roll/">Gửi ảnh vào Cuộn phim</a>
+        <a class="link-pen" href="/yearbook/">Dựng trang Kỷ yếu</a>
+      </div>
     </header>
 
     <div class="ctb-main">
-      <form class="raw-form ctb-gate" id="cgate">
-        <label>Mã lớp<input name="code" type="password" placeholder="Nhập mã lớp" autocomplete="off" required></label>
-        <div class="gb-form-act">
-          <button class="btn-ink" type="submit">Mở khóa</button>
-          <span class="msg" role="status" aria-live="polite"></span>
+      <!-- HỆ THỐNG ĐÓNG GÓP NỘI DUNG KIỂU WIKI -->
+      <section class="wiki-box" aria-label="Đề xuất nội dung kiểu Wiki">
+        <h2 class="lt-form-h">Đề xuất nội dung (Wiki B1K40)</h2>
+        <div class="up-tabs" id="wiki-tabs" role="tablist">
+          <button class="up-tab is-on" type="button" role="tab" data-wtype="member">Thành viên</button>
+          <button class="up-tab" type="button" role="tab" data-wtype="chapter">Chương mới</button>
+          <button class="up-tab" type="button" role="tab" data-wtype="story">Chuyện lớp</button>
+          <button class="up-tab" type="button" role="tab" data-wtype="b1k40">B1K40</button>
+          <button class="up-tab" type="button" role="tab" data-wtype="timeline">Mốc thời gian</button>
+          <button class="up-tab" type="button" role="tab" data-wtype="photo_gate">Gửi ảnh gắn ô (Mã lớp)</button>
         </div>
-      </form>
 
-      <div class="ctb-forms" id="cforms" hidden>
-        <form class="raw-form ctb-card" id="cphoto">
-          <h2 class="lt-form-h">Gửi ảnh</h2>
-          <label>Tên của bạn<input name="name" placeholder="Tên bạn" maxlength="40" autocomplete="name" required></label>
-          <label>Tên ảnh<input name="title" placeholder="Tên ảnh" maxlength="80"></label>
-          <label>Chú thích<input name="caption" placeholder="Chú thích" maxlength="200"></label>
-          <label>Năm chụp<input name="year" type="number" placeholder="2025" min="1990" max="2100"></label>
-          <div class="ctb-file-wrap">
-            <span class="ctb-file-lbl">Tệp ảnh (JPG, PNG, WebP · tối đa 6 MB)</span>
-            <input id="cp-file" class="sr-only" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
-            <div class="ctb-drop" id="cp-drop" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả tệp ảnh">
-              <strong id="cp-drop-title">Bấm để chọn ảnh hoặc kéo thả vào đây</strong>
-              <span id="cp-drop-sub">Hỗ trợ JPG, PNG, WebP · tối đa 6 MB</span>
+        <form class="raw-form ctb-card" id="wiki-form">
+          <div class="mh-sug-grid">
+            <label>Tên người đề xuất<input id="wk-author" required maxlength="60" placeholder="Tên hoặc biệt danh của bạn"></label>
+            <label id="wk-target-wrap" hidden>Đề xuất chỉnh sửa mục có sẵn (để trống nếu thêm mới)
+              <select id="wk-target"><option value="">+ Tạo mới</option></select>
+            </label>
+          </div>
+          <label>Tiêu đề / Tên mục<input id="wk-title" required maxlength="140" placeholder="Nhập tên thành viên, tên chương hoặc tiêu đề bài viết"></label>
+          <div id="wk-extra-fields"></div>
+          <label>Link Google Drive đính kèm (không bắt buộc)<input id="wk-drive" maxlength="1000" placeholder="https://drive.google.com/... (ảnh, tư liệu gốc)"></label>
+          <div class="gb-form-act">
+            <button class="btn-ink" id="wk-submit" type="submit">Gửi đề xuất duyệt</button>
+            <button class="mh-mtab" id="wk-draft" type="button">Lưu bản nháp</button>
+            <span class="msg" id="wk-msg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <div class="wiki-mine" id="wiki-mine" hidden>
+          <h3 class="lt-form-h">Đề xuất của bạn</h3>
+          <div id="wiki-mine-list"></div>
+        </div>
+      </section>
+
+      <!-- Khu vực gửi ảnh gắn ô theo mã lớp (giữ nguyên tính năng cũ) -->
+      <div id="ctb-legacy-wrap" hidden>
+        <form class="raw-form ctb-gate" id="cgate">
+          <label>Mã lớp<input name="code" type="password" placeholder="Nhập mã lớp" autocomplete="off" required></label>
+          <div class="gb-form-act">
+            <button class="btn-ink" type="submit">Mở khóa</button>
+            <span class="msg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+
+        <div class="ctb-forms" id="cforms" hidden>
+          <form class="raw-form ctb-card" id="cphoto">
+            <h2 class="lt-form-h">Gửi ảnh gắn vị trí trên trang</h2>
+            <label>Tên của bạn<input name="name" placeholder="Tên bạn" maxlength="40" autocomplete="name" required></label>
+            <label>Tên ảnh<input name="title" placeholder="Tên ảnh" maxlength="80"></label>
+            <label>Chú thích<input name="caption" placeholder="Chú thích" maxlength="200"></label>
+            <label>Năm chụp<input name="year" type="number" placeholder="2025" min="1990" max="2100"></label>
+            <div class="ctb-file-wrap">
+              <span class="ctb-file-lbl">Tệp ảnh (JPG, PNG, WebP · tối đa 6 MB)</span>
+              <input id="cp-file" class="sr-only" name="file" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <div class="ctb-drop" id="cp-drop" role="button" tabindex="0" aria-label="Chọn hoặc kéo thả tệp ảnh">
+                <strong id="cp-drop-title">Bấm để chọn ảnh hoặc kéo thả vào đây</strong>
+                <span id="cp-drop-sub">Hỗ trợ JPG, PNG, WebP · tối đa 6 MB</span>
+              </div>
             </div>
-          </div>
-          <div class="ctb-slot-row">
-            <button class="link-pen" id="cp-pick-slot" type="button" disabled>Chọn vị trí &amp; crop (đề xuất)</button>
-            <span class="ed-inline-meta" id="cp-slot-summary"></span>
-          </div>
-          <div class="ctb-prog" id="cp-prog" hidden><b id="cp-prog-bar"></b></div>
-          <div class="gb-form-act">
-            <button class="btn-ink" type="submit">Gửi ảnh</button>
-            <span class="msg" role="status" aria-live="polite"></span>
-          </div>
-        </form>
+            <div class="ctb-slot-row">
+              <button class="link-pen" id="cp-pick-slot" type="button" disabled>Chọn vị trí &amp; crop (đề xuất)</button>
+              <span class="ed-inline-meta" id="cp-slot-summary"></span>
+            </div>
+            <div class="ctb-prog" id="cp-prog" hidden><b id="cp-prog-bar"></b></div>
+            <div class="gb-form-act">
+              <button class="btn-ink" type="submit">Gửi ảnh</button>
+              <span class="msg" role="status" aria-live="polite"></span>
+            </div>
+          </form>
 
-        <form class="raw-form ctb-card" id="cstory">
-          <h2 class="lt-form-h">Gửi chuyện lớp</h2>
-          <label>Tên của bạn<input name="name" placeholder="Tên bạn" maxlength="40" autocomplete="name" required></label>
-          <label>Nội dung<textarea name="text" rows="6" maxlength="400" placeholder="Nội dung" required></textarea></label>
-          <div class="gb-form-act">
-            <button class="btn-ink" type="submit">Gửi chuyện</button>
-            <span class="msg" role="status" aria-live="polite"></span>
-          </div>
-        </form>
+          <form class="raw-form ctb-card" id="cstory">
+            <h2 class="lt-form-h">Gửi chuyện lớp nhanh</h2>
+            <label>Tên của bạn<input name="name" placeholder="Tên bạn" maxlength="40" autocomplete="name" required></label>
+            <label>Nội dung<textarea name="text" rows="6" maxlength="400" placeholder="Nội dung" required></textarea></label>
+            <div class="gb-form-act">
+              <button class="btn-ink" type="submit">Gửi chuyện</button>
+              <span class="msg" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   </section>
   <section class="yb-colophon" data-surface="pink-contrib" data-tone="golden" data-wm-tone="paper">
-    <p class="ed-inline-meta">Bài gửi sẽ hiển thị công khai sau khi quản trị viên duyệt.</p>
+    <p class="ed-inline-meta">Quy trình: Tạo đề xuất → Lưu nháp / Gửi duyệt → Quản trị viên kiểm duyệt → Xuất bản tự động vào đúng chuyên mục.</p>
   </section>
 </main>
 <script src="/config.js"></script>

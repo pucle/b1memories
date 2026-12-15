@@ -60,7 +60,12 @@ function fmtDur(sec){
 }
 function fmtDate(ts){
   if(!ts)return '';
-  try{return new Date(ts*1000).toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}
+  try{
+    const d=new Date(ts<1e12?ts*1000:ts);
+    if(isNaN(d.getTime()))return '';
+    const dd=String(d.getDate()).padStart(2,'0'),mm=String(d.getMonth()+1).padStart(2,'0'),yy=d.getFullYear();
+    return `${dd}/${mm}/${yy}`;
+  }catch(e){return ''}
 }
 
 function saveToken(t){
@@ -499,6 +504,12 @@ async function loadMine(){
         rs.textContent='Lý do: '+item.reject_reason;
         cap.append(rs);
       }
+      if(item.storage_url&&/drive\.google\.com/i.test(item.storage_url)){
+        const dl=document.createElement('a');
+        dl.href=item.storage_url;dl.target='_blank';dl.rel='noopener noreferrer';
+        dl.className='link-pen up-wd-btn';dl.textContent='Mở Google Drive ↗';
+        cap.append(dl);
+      }
       if(item.status==='pending'){
         const wd=document.createElement('button');
         wd.type='button';wd.className='link-pen up-wd-btn';wd.textContent='Rút bài';
@@ -661,9 +672,13 @@ if(lUrl){
     try{
       if(/drive\.google\.com/i.test(u)){
         const r=await apiJson('/drive/resolve',{method:'POST',json:{url:u}});
-        resolvedLink={source_type:'drive',external_id:r.file_id,source_url:r.url,thumb_url:r.thumbnail};
+        resolvedLink={source_type:'drive',external_id:r.file_id,source_url:u,thumb_url:r.thumbnail};
         lThumb.src=r.thumbnail;lSrc.textContent='Google Drive · ID '+r.file_id.slice(0,12)+'…';
         lNote.textContent=r.note;lPrev.hidden=false;
+        try{
+          const chk=await apiJson('/drive/check',{method:'POST',json:{url:u}});
+          lNote.textContent=chk.message||r.note;
+        }catch(ex){}
       }else if(/youtu(\.be|be\.com)/i.test(u)){
         const r=await apiJson('/youtube/resolve',{method:'POST',json:{url:u}});
         resolvedLink={source_type:'youtube',external_id:r.video_id,source_url:r.url,thumb_url:r.thumbnail};

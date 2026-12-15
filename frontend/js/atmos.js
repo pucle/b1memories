@@ -14,9 +14,9 @@ const rP=()=>{try{return localStorage.getItem('b1-fx')}catch(e){return null}},
       sP=v=>{try{localStorage.setItem('b1-fx',v)}catch(e){}};
 const isLite=()=>R.dataset.motion==='lite';
 
-// Lớp khí quyển ĐỘNG mặc định TẮT trên trang thật; chỉ BẬT bằng công tắc hoặc ?fx=on (hoặc lab data-atmos-default="on")
-const defOn=B.dataset.atmosDefault==='on';
-let on=QON?(!RM):(!QOFF&&!RM&&(rP()?rP()==='on':(defOn&&(!LOW||QNODEG))));
+// Hiệu ứng phim & khí quyển BẬT mặc định trên toàn website (vẫn tôn trọng prefers-reduced-motion và công tắc người dùng)
+const defOn=B.dataset.atmosDefault!=='off';
+let on=QON?(!RM):(!QOFF&&!RM&&(rP()?rP()!=='off':defOn));
 let deg=RM?true:(QNODEG?false:LOW),
     at=B.dataset.atmos||'golden',
     min=at==='minimal',
@@ -330,6 +330,15 @@ window.B1Atmos={
     sync();return lo[n];
   },
   setLeakFlare(v){if(L.leak)L.leak.classList.toggle('is-flare',!!v)},
+  syncTone(newAtmos){
+    at=newAtmos||B.dataset.atmos||'golden';
+    min=at==='minimal';
+    darkPage=at==='darkroom'||at==='night';
+    sunlitPage=!min&&!darkPage&&at!=='burn'&&B.dataset.page!=='admin';
+    lo.leak=!min;lo.dust=!min;lo.lamp=darkPage;
+    sync();
+    if(on)drawGrainFrame();
+  },
   triggerDust:flashDust,triggerDevelop:dev,triggerCut:cut,
   getDustLog:()=>dustLog.slice(),
   getStats:()=>({

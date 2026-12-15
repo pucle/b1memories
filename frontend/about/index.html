@@ -43,9 +43,11 @@
       </div>
       <div>
         <h2 class="ed-sec-h m-mask"><span>B1K40 · B1asting Elements</span></h2>
-        <p class="ed-inline-meta">THPT Chuyên Lê Quý Đôn · Khu vườn nhỏ nơi thanh xuân vẫn đang nở hoa.</p>
+        <p class="ed-inline-meta" id="about-tagline">THPT Chuyên Lê Quý Đôn · Khu vườn nhỏ nơi thanh xuân vẫn đang nở hoa.</p>
+        <div class="about-body" id="about-body" hidden></div>
         <div class="strip-cover-row">
           <a class="btn-cta" href="/film-roll/">Mở cuộn phim</a>
+          <a class="link-pen" href="/contribute/">Đóng góp kỷ niệm</a>
         </div>
       </div>
     </div>
@@ -54,6 +56,32 @@
   <div class="liq-wave liq-wine-cream m-idle" data-scroll-track="1" aria-hidden="true">
     <svg viewBox="0 0 1200 80" preserveAspectRatio="none"><path fill="currentColor" d="M0,36 C160,72 300,12 460,42 C620,74 780,8 940,40 C1060,64 1140,20 1200,34 L1200,80 L0,80 Z"></path></svg>
   </div>
+
+  <!-- Nội dung & Bài viết B1K40 (sửa lỗi viết nội dung không hiển thị + gửi duyệt công khai) -->
+  <section class="b1k40-sec" data-surface="paper-b1k40" data-tone="noon" data-wm-tone="paper" aria-label="Bài viết và ký ức B1K40">
+    <div class="b1k40-grid">
+      <div class="b1k40-feed-col">
+        <h2 class="ed-sec-h m-mask"><span>Ký ức &amp; Dấu mốc B1K40</span></h2>
+        <div class="b1k40-posts" id="b1k40-posts"></div>
+        <p class="st-empty" id="b1k40-empty">Chưa có bài viết B1K40 nào được xuất bản. Hãy là người đầu tiên viết dòng ký ức cho lớp!</p>
+      </div>
+      <div class="b1k40-form-col">
+        <form class="raw-form gb-form" id="b1k40-form">
+          <h3 class="lt-form-h">Viết nội dung cho B1K40</h3>
+          <p class="mh-auth-note">Bài viết của bạn sẽ lưu vào hàng chờ duyệt và tự động xuất hiện công khai tại đây sau khi quản trị viên duyệt.</p>
+          <label>Tiêu đề<input id="b1k40-title" name="title" required maxlength="140" placeholder="Ví dụ: Kỷ niệm ngày đầu nhận lớp 10B1"></label>
+          <label>Tên tác giả<input id="b1k40-author" name="author" required maxlength="60" placeholder="Tên hoặc biệt danh của bạn"></label>
+          <label>Nội dung<textarea id="b1k40-text" name="text" required maxlength="6000" rows="5" placeholder="Viết về lớp, dấu mốc, câu chuyện B1K40..."></textarea></label>
+          <label>Link Google Drive đính kèm (không bắt buộc)<input id="b1k40-drive" name="drive_links" type="text" maxlength="1000" placeholder="https://drive.google.com/..."></label>
+          <div class="gb-form-act">
+            <button class="btn-ink" type="submit">Gửi bài B1K40</button>
+            <span class="msg" id="b1k40-msg" role="status" aria-live="polite"></span>
+          </div>
+        </form>
+        <div class="b1k40-mine" id="b1k40-mine" hidden></div>
+      </div>
+    </div>
+  </section>
 </main>
 <script src="/config.js"></script>
 <script src="/js/motion.js"></script>

@@ -32,6 +32,10 @@ CREATE TABLE IF NOT EXISTS stories(id INTEGER PRIMARY KEY, text TEXT, author TEX
 CREATE TABLE IF NOT EXISTS capsules(id INTEGER PRIMARY KEY, name TEXT, text TEXT, open_at TEXT, created REAL);
 CREATE TABLE IF NOT EXISTS photo_placements(id INTEGER PRIMARY KEY, memory_id INTEGER, slot_id TEXT, ord INTEGER DEFAULT 0, focal_x REAL DEFAULT 50, focal_y REAL DEFAULT 50, zoom REAL DEFAULT 1.0);
 CREATE TABLE IF NOT EXISTS google_sessions(token TEXT PRIMARY KEY, sub TEXT, email TEXT, name TEXT, picture TEXT, expires REAL);
+CREATE TABLE IF NOT EXISTS story_comments(id INTEGER PRIMARY KEY, story_id INTEGER, author TEXT, text TEXT, approved INTEGER DEFAULT 0, created REAL);
+CREATE TABLE IF NOT EXISTS yearbook_pages(id INTEGER PRIMARY KEY, title TEXT, subtitle TEXT DEFAULT '', chapter_id INTEGER, layout_json TEXT DEFAULT '[]', author TEXT DEFAULT '', author_email TEXT DEFAULT '', status TEXT DEFAULT 'pending', reject_reason TEXT DEFAULT '', drive_links TEXT DEFAULT '', created REAL, updated_at REAL);
+CREATE TABLE IF NOT EXISTS wiki_proposals(id INTEGER PRIMARY KEY, target_type TEXT, target_id INTEGER, action TEXT DEFAULT 'create', title TEXT, payload_json TEXT DEFAULT '{}', drive_links TEXT DEFAULT '', author_name TEXT DEFAULT '', author_email TEXT DEFAULT '', status TEXT DEFAULT 'pending', reject_reason TEXT DEFAULT '', reviewer TEXT DEFAULT '', created REAL, updated_at REAL, reviewed_at REAL);
+CREATE TABLE IF NOT EXISTS wiki_audit_log(id INTEGER PRIMARY KEY, proposal_id INTEGER, actor TEXT, action TEXT, note TEXT DEFAULT '', created REAL);
 """
 
 DATABASE_URL = os.getenv("DATABASE_URL", "")            # chuỗi kết nối Neon; để trống thì dùng SQLite
@@ -78,7 +82,16 @@ MIGRATIONS = (("members", "photo TEXT"), ("members", "intro TEXT"), ("members", 
               ("submissions", "proposed_placements TEXT DEFAULT ''"), ("submissions", "uploader_email TEXT DEFAULT ''"),
               ("submissions", "video TEXT DEFAULT ''"), ("submissions", "audio TEXT DEFAULT ''"), ("submissions", "duration REAL DEFAULT 0"),
               ("submissions", "storage_url TEXT DEFAULT ''"), ("submissions", "thumb_url TEXT DEFAULT ''"), ("submissions", "media_hash TEXT DEFAULT ''"),
-              ("submissions", "source_type TEXT DEFAULT 'upload'"), ("submissions", "external_id TEXT DEFAULT ''"), ("submissions", "artist TEXT DEFAULT ''"), ("submissions", "reject_reason TEXT DEFAULT ''"))
+              ("submissions", "source_type TEXT DEFAULT 'upload'"), ("submissions", "external_id TEXT DEFAULT ''"), ("submissions", "artist TEXT DEFAULT ''"), ("submissions", "reject_reason TEXT DEFAULT ''"),
+              ("submissions", "drive_links TEXT DEFAULT ''"), ("submissions", "chapter_id INTEGER"), ("submissions", "category TEXT DEFAULT ''"),
+              ("memories", "drive_links TEXT DEFAULT ''"),
+              ("guestbook", "is_anonymous INTEGER DEFAULT 0"), ("guestbook", "drive_links TEXT DEFAULT ''"),
+              ("capsules", "recipient TEXT DEFAULT ''"), ("capsules", "subject TEXT DEFAULT ''"), ("capsules", "drive_links TEXT DEFAULT ''"),
+              ("stories", "title TEXT DEFAULT ''"), ("stories", "topic TEXT DEFAULT 'Chuyện lớp'"), ("stories", "image TEXT DEFAULT ''"), ("stories", "created REAL DEFAULT 0"),
+              ("stories", "drive_links TEXT DEFAULT ''"), ("stories", "status TEXT DEFAULT 'approved'"), ("stories", "author_email TEXT DEFAULT ''"), ("stories", "reject_reason TEXT DEFAULT ''"),
+              ("chapters", "drive_links TEXT DEFAULT ''"), ("chapters", "cover TEXT DEFAULT ''"),
+              ("members", "drive_links TEXT DEFAULT ''"),
+              ("tracks", "drive_links TEXT DEFAULT ''"))
 
 def init_schema():
     if PG:
@@ -132,8 +145,18 @@ def admin(request: Request):
     raise HTTPException(401, "Cần đăng nhập quản trị.")
 
 class Login(BaseModel): username: str = Field(max_length=40); password: str = Field(max_length=100)
-class Msg(BaseModel): name: str = Field(min_length=1, max_length=40); text: str = Field(min_length=1, max_length=500)
-class Cap(Msg): open_at: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+class Msg(BaseModel):
+    name: str = Field("", max_length=60)
+    text: str = Field(min_length=1, max_length=1000)
+    is_anonymous: bool = False
+    drive_links: str = Field("", max_length=1500)
+class Cap(BaseModel):
+    name: str = Field(min_length=1, max_length=60)
+    recipient: str = Field("", max_length=60)
+    subject: str = Field("", max_length=120)
+    text: str = Field(min_length=1, max_length=3000)
+    open_at: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    drive_links: str = Field("", max_length=1500)
 class Member(BaseModel):
     name: str = Field(min_length=1, max_length=60); nick: str = Field("", max_length=40)
     quote: str = Field("", max_length=200); intro: str = Field("", max_length=300); fun: str = Field("", max_length=200); role: str = Field("student", pattern="^(student|teacher)$")
@@ -304,16 +327,48 @@ def del_memory(i: int, _=Depends(admin)):
     if m: drop_file(m["file"]); drop_file(m.get("video")); drop_file(m.get("thumb")); q("DELETE FROM photo_placements WHERE memory_id=?", (i,)); q("DELETE FROM memories WHERE id=?", (i,))
     return {"ok": True}
 
+_DRIVE_URL_RE = re.compile(r"https://(?:drive|docs)\.google\.com/[^\s<>\"'\]\)]+", re.I)
+
+def _norm_drive_links(raw="", extra_text=""):
+    found = []
+    seen = set()
+    for src in (raw or "", extra_text or ""):
+        if isinstance(src, list):
+            parts = [str(x) for x in src]
+        else:
+            parts = re.split(r"[\s,;\n\r]+", str(src))
+        for p in parts:
+            u = p.strip().rstrip(".,;)")
+            if _DRIVE_URL_RE.fullmatch(u) and u not in seen:
+                seen.add(u); found.append(u)
+        for m in _DRIVE_URL_RE.finditer(str(src)):
+            u = m.group(0).rstrip(".,;)")
+            if u not in seen:
+                seen.add(u); found.append(u)
+    return "\n".join(found[:20])
+
 @app.get("/api/guestbook")
-def guestbook(): return q("SELECT id,name,text FROM guestbook WHERE approved=1 ORDER BY id DESC")
+def guestbook():
+    rows = q("SELECT id,name,text,is_anonymous,drive_links,created FROM guestbook WHERE approved=1 ORDER BY id DESC")
+    for r in rows:
+        if r.get("is_anonymous"):
+            r["name"] = "Ẩn danh"
+    return rows
 
 @app.post("/api/guestbook")
 def post_guest(b: Msg, request: Request):
-    limit("gb:" + request.client.host, 5, 600)
-    q("INSERT INTO guestbook(name,text,created) VALUES(?,?,?)", (b.name, b.text, time.time())); return {"ok": True}
+    limit("gb:" + request.client.host, 8, 600)
+    anon = 1 if b.is_anonymous else 0
+    nm = (b.name or "").strip()
+    if not anon and not nm:
+        raise HTTPException(400, "Vui lòng nhập tên hoặc chọn gửi ẩn danh.")
+    dl = _norm_drive_links(b.drive_links, b.text)
+    q("INSERT INTO guestbook(name,text,is_anonymous,drive_links,created) VALUES(?,?,?,?,?)",
+      (nm or "Ẩn danh", b.text.strip(), anon, dl, time.time()))
+    return {"ok": True, "is_anonymous": bool(anon)}
 
 @app.get("/api/guestbook/pending")
-def pending(_=Depends(admin)): return q("SELECT id,name,text FROM guestbook WHERE approved=0 ORDER BY id")
+def pending(_=Depends(admin)): return q("SELECT id,name,text,is_anonymous,drive_links,created FROM guestbook WHERE approved=0 ORDER BY id")
 
 @app.post("/api/guestbook/{i}/approve")
 def approve(i: int, _=Depends(admin)): q("UPDATE guestbook SET approved=1 WHERE id=?", (i,)); return {"ok": True}
@@ -324,16 +379,26 @@ def del_guest(i: int, _=Depends(admin)): q("DELETE FROM guestbook WHERE id=?", (
 @app.get("/api/capsules")
 def capsules():   # nội dung thư chỉ rời server khi đã đến ngày mở
     today, out = date.today().isoformat(), []
-    for c in q("SELECT name,text,open_at FROM capsules ORDER BY open_at"):
-        out.append(c if c["open_at"] <= today else {"name": c["name"], "open_at": c["open_at"], "locked": True})
+    for c in q("SELECT id,name,recipient,subject,text,open_at,created,drive_links FROM capsules ORDER BY open_at"):
+        base = {"id": c["id"], "name": c["name"], "recipient": c.get("recipient") or "", "subject": c.get("subject") or "", "open_at": c["open_at"], "created": c.get("created") or 0}
+        if c["open_at"] <= today:
+            base["text"] = c["text"]
+            base["drive_links"] = c.get("drive_links") or ""
+            base["locked"] = False
+        else:
+            base["locked"] = True
+        out.append(base)
     return out
 
 @app.post("/api/capsules")
 def add_capsule(b: Cap, request: Request):
-    limit("cap:" + request.client.host, 5, 600)
+    limit("cap:" + request.client.host, 8, 600)
     if not date.today().isoformat() < b.open_at <= f"{date.today().year + 30}-12-31":
         raise HTTPException(400, "Ngày mở phải ở tương lai, trong vòng 30 năm.")
-    q("INSERT INTO capsules(name,text,open_at,created) VALUES(?,?,?,?)", (b.name, b.text, b.open_at, time.time())); return {"ok": True}
+    dl = _norm_drive_links(b.drive_links, b.text)
+    q("INSERT INTO capsules(name,recipient,subject,text,open_at,drive_links,created) VALUES(?,?,?,?,?,?,?)",
+      (b.name.strip(), b.recipient.strip(), b.subject.strip(), b.text.strip(), b.open_at, dl, time.time()))
+    return {"ok": True}
 
 KEYS = ("class_name", "tagline", "grad_date", "fb1", "fb2", "about", "accent", "chapters_intro", "stories_intro", "secret_note")
 DEFAULTS = {"class_name": "Lớp của chúng mình", "tagline": "Ảnh, bạn bè, thầy cô và những lời nhắn của lớp, giữ lại ở một nơi.", "grad_date": "", "fb1": "", "fb2": "", "about": "", "accent": "", "chapters_intro": "", "stories_intro": "", "secret_note": ""}
@@ -353,19 +418,50 @@ def set_settings(b: dict, _=Depends(admin)):
     return {"ok": True}
 
 class Story(BaseModel):
-    text: str = Field(min_length=1, max_length=400); author: str = Field("", max_length=40); kind: str = Field("quote", pattern="^(quote|story)$"); secret: int = 0
+    title: str = Field("", max_length=140)
+    text: str = Field(min_length=1, max_length=6000)
+    author: str = Field("", max_length=60)
+    kind: str = Field("story", pattern="^(quote|story|b1k40)$")
+    topic: str = Field("Chuyện lớp", max_length=50)
+    drive_links: str = Field("", max_length=1500)
+    secret: int = 0
 
 @app.get("/api/stories")
-def stories(request: Request):
-    w = "" if is_admin(request) else "WHERE secret=0 OR secret IS NULL "
-    return q(f"SELECT * FROM stories {w}ORDER BY id DESC")
+def stories(request: Request, topic: str = "", q_text: str = "", mine: int = 0):
+    adm = is_admin(request)
+    u = _google_user(request)
+    if mine and u:
+        rows = q("SELECT * FROM stories WHERE author_email=? ORDER BY id DESC", (u["email"],))
+    elif adm:
+        rows = q("SELECT * FROM stories ORDER BY id DESC")
+    else:
+        rows = q("SELECT * FROM stories WHERE (secret=0 OR secret IS NULL) AND (status='approved' OR status IS NULL OR status='') ORDER BY id DESC")
+    if topic:
+        tlow = topic.strip().lower()
+        rows = [r for r in rows if (r.get("topic") or "Chuyện lớp").strip().lower() == tlow or (tlow == "b1k40" and r.get("kind") == "b1k40")]
+    if q_text:
+        ql = q_text.strip().lower()
+        rows = [r for r in rows if ql in f"{r.get('title') or ''} {r.get('text') or ''} {r.get('author') or ''} {r.get('topic') or ''}".lower()]
+    cc = {r["story_id"]: r["c"] for r in q("SELECT story_id, COUNT(*) AS c FROM story_comments WHERE approved=1 GROUP BY story_id")}
+    for r in rows:
+        r["comment_count"] = cc.get(r["id"], 0)
+        if not adm and not (mine and u):
+            r.pop("author_email", None)
+    return rows
 
 @app.post("/api/stories")
 def add_story(b: Story, _=Depends(admin)):
-    q("INSERT INTO stories(text,author,kind,secret) VALUES(?,?,?,?)", (b.text, b.author, b.kind, 1 if b.secret else 0)); return {"ok": True}
+    dl = _norm_drive_links(b.drive_links, b.text)
+    q("INSERT INTO stories(title,text,author,kind,topic,drive_links,secret,status,created) VALUES(?,?,?,?,?,?,?,'approved',?)",
+      (b.title.strip(), b.text.strip(), b.author.strip(), b.kind, b.topic.strip() or "Chuyện lớp", dl, 1 if b.secret else 0, time.time()))
+    return {"ok": True, "id": q("SELECT MAX(id) AS id FROM stories", one=True)["id"]}
 
 @app.delete("/api/stories/{i}")
-def del_story(i: int, _=Depends(admin)): q("DELETE FROM stories WHERE id=?", (i,)); return {"ok": True}
+def del_story(i: int, _=Depends(admin)):
+    s = q("SELECT image FROM stories WHERE id=?", (i,), one=True)
+    if s and s.get("image"): drop_file(s["image"])
+    q("DELETE FROM story_comments WHERE story_id=?", (i,))
+    q("DELETE FROM stories WHERE id=?", (i,)); return {"ok": True}
 
 @app.post("/api/members/{i}/photo")
 async def member_photo(i: int, file: UploadFile = File(...), _=Depends(admin)):
@@ -609,7 +705,7 @@ def set_yt_api_key(b: dict, _=Depends(admin)):
     q("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", ("youtube_api_key", k))
     return {"ok": True, "has_youtube_key": bool(k)}
 
-BACKUP_TABLES = ("members", "memories", "guestbook", "capsules", "settings", "stories", "chapters", "tracks", "photo_placements")
+BACKUP_TABLES = ("members", "memories", "guestbook", "capsules", "settings", "stories", "story_comments", "chapters", "tracks", "photo_placements", "yearbook_pages", "wiki_proposals", "wiki_audit_log")
 
 @app.get("/api/export")
 def export_backup(_=Depends(admin)):   # bản sao lưu đầy đủ: dữ liệu + mọi ảnh/video/nhạc (file .zip, chỉ quản trị tải được)
@@ -1303,15 +1399,20 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
     ed_artist = (str(b.get("artist") or "").strip() or s.get("artist") or "").strip()
     ed_cap = (str(b.get("caption")).strip() if "caption" in b and b.get("caption") is not None else (s.get("caption") or "")).strip()
 
+    dl_combined = _norm_drive_links(
+        "\n".join(filter(None, [str(b.get("drive_links") or ""), s.get("drive_links") or "", s.get("storage_url") or ""])),
+        f"{ed_cap} {s.get('text') or ''}",
+    )
+
     if s["kind"] == "music":
         if s.get("audio"): q("UPDATE files SET secret=0 WHERE name=?", (s["audio"],))
         if s.get("thumb"): q("UPDATE files SET secret=0 WHERE name=?", (s["thumb"],))
         in_pl = 1 if b.get("in_playlist", True) else 0
         pl_name = str(b.get("playlist_name") or "Nhạc của lớp").strip()[:60] or "Nhạc của lớp"
-        q("INSERT INTO tracks(title,artist,audio,cover,link,source_type,external_id,thumb_url,duration,in_playlist,playlist_name,submitted_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+        q("INSERT INTO tracks(title,artist,audio,cover,link,source_type,external_id,thumb_url,duration,in_playlist,playlist_name,submitted_by,drive_links) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
           (ed_title or ("Bài hát từ " + s["name"]), ed_artist or s["name"], s.get("audio") or None, s.get("thumb") or None,
            s.get("storage_url") or "", s.get("source_type") or ("upload" if s.get("audio") else "external"),
-           s.get("external_id") or "", s.get("thumb_url") or "", float(s.get("duration") or 0.0), in_pl, pl_name, s["name"]))
+           s.get("external_id") or "", s.get("thumb_url") or "", float(s.get("duration") or 0.0), in_pl, pl_name, s["name"], dl_combined))
     elif s["kind"] in ("photo", "video"):
         for nm in (s.get("file"), s.get("thumb"), s.get("video")):
             if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
@@ -1326,9 +1427,12 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
         if s["kind"] == "video" and not file_ref:
             file_ref = thumb_ref or ""
         lbl = "Video của " if s["kind"] == "video" else "Ảnh của "
-        q("INSERT INTO memories(title,category,year,file,caption,thumb,video,duration,source_type,external_id,secret) VALUES(?,?,?,?,?,?,?,?,?,?,0)",
-          (ed_title or lbl + s["name"], "Đóng góp", s["year"] or date.today().year, file_ref,
-           (ed_cap + " · " if ed_cap else "") + "gửi bởi " + s["name"], thumb_ref, vid_ref, float(s.get("duration") or 0.0), st_type, s.get("external_id") or ""))
+        ch_id = b.get("chapter_id") if "chapter_id" in b else s.get("chapter_id")
+        ch_id = int(ch_id) if ch_id not in (None, "", 0, "0") else None
+        cat_val = str(b.get("category") or s.get("category") or "Đóng góp").strip()[:40] or "Đóng góp"
+        q("INSERT INTO memories(title,category,year,file,caption,chapter_id,thumb,video,duration,source_type,external_id,drive_links,secret) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)",
+          (ed_title or lbl + s["name"], cat_val, s["year"] or date.today().year, file_ref,
+           (ed_cap + " · " if ed_cap else "") + "gửi bởi " + s["name"], ch_id, thumb_ref, vid_ref, float(s.get("duration") or 0.0), st_type, s.get("external_id") or "", dl_combined))
         mid_row = q("SELECT MAX(id) AS id FROM memories", one=True)
         mid = mid_row["id"] if mid_row else None
         if mid and s["kind"] == "photo":
@@ -1350,7 +1454,8 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
                 q("INSERT INTO photo_placements(memory_id,slot_id,ord,focal_x,focal_y,zoom) VALUES(?,?,?,?,?,?)",
                   (mid, sid, int(p.get("ord") or 0), float(p.get("focal_x") or 50), float(p.get("focal_y") or 50), float(p.get("zoom") or 1.0)))
     else:
-        q("INSERT INTO stories(text,author,kind,secret) VALUES(?,?,?,0)", (s["text"], s["name"], "story"))
+        q("INSERT INTO stories(title,text,author,kind,topic,drive_links,secret,status,created) VALUES(?,?,?,?,?,?,0,'approved',?)",
+          (ed_title or "", s["text"], s["name"], "story", s.get("category") or "Chuyện lớp", dl_combined, time.time()))
     q("UPDATE submissions SET status='approved' WHERE id=?", (i,))
     return {"ok": True}
 
@@ -1367,6 +1472,507 @@ async def reject_sub(i: int, request: Request, _=Depends(admin)):
         for k in ("file", "thumb", "video", "audio"): drop_file(s.get(k))
     q("UPDATE submissions SET status='rejected', reject_reason=?, file='', thumb='', video='', audio='' WHERE id=?", (reason, i))
     return {"ok": True}
+
+@app.post("/api/drive/check")
+def check_drive_access(b: dict):
+    url = str(b.get("url") or "").strip()
+    fid = _drive_id(url)
+    if not url or not _DRIVE_URL_RE.fullmatch(url):
+        raise HTTPException(400, "Link Google Drive không hợp lệ.")
+    accessible, msg = False, "Không thể kiểm tra quyền truy cập — hãy chắc chắn tệp đã bật chế độ 'Bất kỳ ai có đường liên kết đều có thể xem'."
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            final_url = resp.geturl() or ""
+            if "accounts.google.com" in final_url or resp.status in (401, 403):
+                accessible = False
+                msg = "Tệp Google Drive đang đặt riêng tư hoặc yêu cầu đăng nhập. Vui lòng bật quyền 'Bất kỳ ai có đường liên kết đều có thể xem'."
+            elif resp.status < 400:
+                accessible = True
+                msg = "Link Google Drive có thể truy cập công khai."
+    except urllib.error.HTTPError as e:
+        if e.code in (401, 403, 404):
+            msg = f"Không truy cập được tệp Google Drive (HTTP {e.code}). Kiểm tra lại quyền chia sẻ hoặc đường link."
+        else:
+            msg = f"Google Drive phản hồi HTTP {e.code} — người xem vẫn có thể bấm mở trực tiếp trên Drive."
+    except Exception:
+        msg = "Chưa xác minh được quyền truy cập từ máy chủ — vẫn lưu link gốc và hiển thị nút mở trên Google Drive."
+    return {"ok": True, "url": url, "file_id": fid or "", "accessible": accessible, "message": msg}
+
+# --- Gửi ảnh tự do trực tiếp vào Cuộn phim (nhiều ảnh, không cần chọn chương trước) ---
+@app.post("/api/roll/submit")
+async def roll_submit_photo(
+    request: Request,
+    file: UploadFile = File(...),
+    name: str = Form("Thành viên B1K40", max_length=60),
+    title: str = Form("", max_length=120),
+    caption: str = Form("", max_length=300),
+    year: int = Form(0),
+    chapter_id: int = Form(0),
+    category: str = Form("Ảnh lớp", max_length=40),
+    drive_links: str = Form("", max_length=1500),
+):
+    u = _google_user(request)
+    if not (u or is_member(request)):
+        # Cho phép đóng góp tự do theo giới hạn tốc độ IP nếu không khóa, hoặc dùng thông tin Google nếu có
+        limit("roll_sub:" + request.client.host, 15, 3600)
+    else:
+        limit("roll_sub:" + (u["email"] if u else request.client.host), 40, 3600)
+    data = await file.read(MAX_UPLOAD + 1)
+    if len(data) > MAX_UPLOAD:
+        raise HTTPException(413, "Ảnh tối đa 6 MB.")
+    ext = next((e for m, e in MAGIC.items() if data.startswith(m)), None)
+    if ext == ".webp" and data[8:12] != b"WEBP":
+        ext = None
+    if not ext:
+        raise HTTPException(400, "Chỉ nhận ảnh JPG, PNG hoặc WebP.")
+    fname = save_file(data, ext, 1)
+    dl = _norm_drive_links(drive_links, caption)
+    sender = (u["name"] if u else name.strip()) or "Thành viên B1K40"
+    email = u["email"] if u else ""
+    now = time.time()
+    q("""INSERT INTO submissions(kind,name,title,caption,year,chapter_id,category,text,file,thumb,drive_links,created,status,proposed_placements,uploader_email)
+         VALUES('photo',?,?,?,?,?,?,'',?,?,?,?,'pending','[]',?)""",
+      (sender, title.strip(), caption.strip(), year or date.today().year, chapter_id or None, category.strip() or "Ảnh lớp", fname, fname, dl, now, email))
+    row = q("SELECT MAX(id) AS id FROM submissions", one=True)
+    return {"ok": True, "id": row["id"] if row else None, "status": "pending", "created": now}
+
+# --- Duyệt hàng loạt Submissions (duyệt chọn / duyệt tất cả đang chờ / từ chối / xóa) ---
+class SubBulkIn(BaseModel):
+    action: str = Field(..., pattern="^(approve_selected|approve_all_pending|reject_selected|delete_selected)$")
+    ids: list[int] = Field(default_factory=list, max_length=500)
+    reason: str = Field("", max_length=200)
+    chapter_id: int = 0
+    category: str = Field("", max_length=40)
+    in_playlist: bool = True
+
+@app.post("/api/admin/submissions/bulk")
+async def bulk_submissions(b: SubBulkIn, _=Depends(admin)):
+    if b.action == "approve_all_pending":
+        targets = [r["id"] for r in q("SELECT id FROM submissions WHERE status='pending' ORDER BY id")]
+    else:
+        targets = [int(x) for x in b.ids if int(x) > 0]
+    done = 0
+    for sid in targets:
+        s = q("SELECT * FROM submissions WHERE id=?", (sid,), one=True)
+        if not s:
+            continue
+        if b.action in ("approve_selected", "approve_all_pending"):
+            if s.get("status") != "pending":
+                continue
+            dl_combined = _norm_drive_links(
+                "\n".join(filter(None, [s.get("drive_links") or "", s.get("storage_url") or ""])),
+                f"{s.get('caption') or ''} {s.get('text') or ''}",
+            )
+            if s["kind"] == "music":
+                if s.get("audio"): q("UPDATE files SET secret=0 WHERE name=?", (s["audio"],))
+                if s.get("thumb"): q("UPDATE files SET secret=0 WHERE name=?", (s["thumb"],))
+                q("INSERT INTO tracks(title,artist,audio,cover,link,source_type,external_id,thumb_url,duration,in_playlist,playlist_name,submitted_by,drive_links) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                  (s.get("title") or ("Bài hát từ " + s["name"]), s.get("artist") or s["name"], s.get("audio") or None, s.get("thumb") or None,
+                   s.get("storage_url") or "", s.get("source_type") or ("upload" if s.get("audio") else "external"),
+                   s.get("external_id") or "", s.get("thumb_url") or "", float(s.get("duration") or 0.0), 1 if b.in_playlist else 0, "Nhạc của lớp", s["name"], dl_combined))
+            elif s["kind"] in ("photo", "video"):
+                for nm in (s.get("file"), s.get("thumb"), s.get("video")):
+                    if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
+                st_type = s.get("source_type") or "upload"
+                file_ref = s.get("file") or s.get("thumb_url") or s.get("storage_url") or ""
+                if s["kind"] == "photo" and st_type == "drive" and s.get("thumb_url"): file_ref = s["thumb_url"]
+                thumb_ref = s.get("thumb") or s.get("thumb_url") or None
+                vid_ref = (s.get("video") or s.get("storage_url") or None) if s["kind"] == "video" else None
+                ch_id = b.chapter_id or s.get("chapter_id") or None
+                cat_val = b.category.strip() or s.get("category") or "Đóng góp"
+                lbl = "Video của " if s["kind"] == "video" else "Ảnh của "
+                cap = s.get("caption") or ""
+                q("INSERT INTO memories(title,category,year,file,caption,chapter_id,thumb,video,duration,source_type,external_id,drive_links,secret) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,0)",
+                  (s.get("title") or lbl + s["name"], cat_val, s["year"] or date.today().year, file_ref,
+                   (cap + " · " if cap else "") + "gửi bởi " + s["name"], ch_id, thumb_ref, vid_ref, float(s.get("duration") or 0.0), st_type, s.get("external_id") or "", dl_combined))
+            else:
+                q("INSERT INTO stories(title,text,author,kind,topic,drive_links,secret,status,created) VALUES(?,?,?,?,?,?,0,'approved',?)",
+                  (s.get("title") or "", s["text"], s["name"], "story", s.get("category") or "Chuyện lớp", dl_combined, time.time()))
+            q("UPDATE submissions SET status='approved' WHERE id=?", (sid,))
+            done += 1
+        elif b.action == "reject_selected":
+            for k in ("file", "thumb", "video", "audio"): drop_file(s.get(k))
+            q("UPDATE submissions SET status='rejected', reject_reason=?, file='', thumb='', video='', audio='' WHERE id=?", (b.reason.strip(), sid))
+            done += 1
+        elif b.action == "delete_selected":
+            for k in ("file", "thumb", "video", "audio"): drop_file(s.get(k))
+            q("DELETE FROM submissions WHERE id=?", (sid,))
+            done += 1
+    return {"ok": True, "count": done}
+
+# --- Chuyện lớp Community Forum + B1K40 + Bình luận ---
+@app.get("/api/stories/{i}")
+def get_story_detail(i: int, request: Request):
+    s = q("SELECT * FROM stories WHERE id=?", (i,), one=True)
+    if not s:
+        raise HTTPException(404, "Không tìm thấy bài viết.")
+    adm = is_admin(request)
+    u = _google_user(request)
+    is_owner = bool(u and s.get("author_email") and u["email"] == s["author_email"])
+    if not adm and not is_owner:
+        if s.get("secret") or (s.get("status") not in (None, "", "approved")):
+            raise HTTPException(404, "Bài viết chưa được xuất bản.")
+        s.pop("author_email", None)
+    s["comments"] = q("SELECT id,author,text,created FROM story_comments WHERE story_id=? AND approved=1 ORDER BY id ASC", (i,))
+    return s
+
+@app.post("/api/stories/submit")
+async def submit_story_forum(
+    request: Request,
+    title: str = Form("", max_length=140),
+    text: str = Form(..., min_length=1, max_length=6000),
+    author: str = Form("", max_length=60),
+    topic: str = Form("Chuyện lớp", max_length=50),
+    kind: str = Form("story"),
+    drive_links: str = Form("", max_length=1500),
+    image: UploadFile | None = File(None),
+):
+    u = _google_user(request)
+    limit("st_sub:" + (u["email"] if u else request.client.host), 12, 3600)
+    k = kind if kind in ("story", "quote", "b1k40") else "story"
+    img_name = ""
+    if image and image.filename:
+        data = await image.read(MAX_UPLOAD + 1)
+        if len(data) > MAX_UPLOAD: raise HTTPException(413, "Ảnh minh họa tối đa 6 MB.")
+        ext = next((e for m, e in MAGIC.items() if data.startswith(m)), None)
+        if ext == ".webp" and data[8:12] != b"WEBP": ext = None
+        if not ext: raise HTTPException(400, "Ảnh minh họa chỉ nhận JPG, PNG hoặc WebP.")
+        img_name = save_file(data, ext, 0)
+    dl = _norm_drive_links(drive_links, text)
+    auth_name = author.strip() or (u["name"] if u else "Thành viên B1K40")
+    email = u["email"] if u else ""
+    now = time.time()
+    q("""INSERT INTO stories(title,text,author,kind,topic,image,drive_links,secret,status,author_email,created)
+         VALUES(?,?,?,?,?,?,?,0,'pending',?,?)""",
+      (title.strip(), text.strip(), auth_name, k, topic.strip() or ("B1K40" if k == "b1k40" else "Chuyện lớp"), img_name, dl, email, now))
+    row = q("SELECT MAX(id) AS id FROM stories", one=True)
+    return {"ok": True, "id": row["id"] if row else None, "status": "pending", "created": now}
+
+@app.patch("/api/stories/{i}/mine")
+def edit_my_story(i: int, b: dict, request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Cần đăng nhập Google để chỉnh sửa bài viết của bạn.")
+    s = q("SELECT * FROM stories WHERE id=? AND author_email=?", (i, u["email"]), one=True)
+    if not s:
+        raise HTTPException(404, "Không tìm thấy bài viết của bạn.")
+    if s.get("status") == "approved":
+        raise HTTPException(403, "Bài viết đã xuất bản không thể tự chỉnh sửa trực tiếp.")
+    t = str(b.get("title") if b.get("title") is not None else s.get("title") or "").strip()[:140]
+    tx = str(b.get("text") if b.get("text") is not None else s.get("text") or "").strip()[:6000]
+    tp = str(b.get("topic") if b.get("topic") is not None else s.get("topic") or "Chuyện lớp").strip()[:50]
+    dl = _norm_drive_links(str(b.get("drive_links") if b.get("drive_links") is not None else s.get("drive_links") or ""), tx)
+    if not tx:
+        raise HTTPException(400, "Nội dung bài viết không được để trống.")
+    q("UPDATE stories SET title=?, text=?, topic=?, drive_links=?, status='pending', reject_reason='' WHERE id=?", (t, tx, tp, dl, i))
+    return {"ok": True, "status": "pending"}
+
+class CommentIn(BaseModel):
+    author: str = Field(min_length=1, max_length=60)
+    text: str = Field(min_length=1, max_length=1000)
+
+@app.post("/api/stories/{i}/comments")
+def add_story_comment(i: int, b: CommentIn, request: Request):
+    limit("st_cmt:" + request.client.host, 10, 600)
+    s = q("SELECT id FROM stories WHERE id=? AND (status='approved' OR status IS NULL OR status='')", (i,), one=True)
+    if not s:
+        raise HTTPException(404, "Không tìm thấy bài viết.")
+    q("INSERT INTO story_comments(story_id,author,text,approved,created) VALUES(?,?,?,0,?)", (i, b.author.strip(), b.text.strip(), time.time()))
+    return {"ok": True, "status": "pending"}
+
+@app.get("/api/admin/stories/pending")
+def admin_pending_stories(_=Depends(admin)):
+    return q("SELECT * FROM stories WHERE status='pending' ORDER BY id DESC")
+
+@app.post("/api/admin/stories/{i}/approve")
+def admin_approve_story(i: int, _=Depends(admin)):
+    q("UPDATE stories SET status='approved', reject_reason='' WHERE id=?", (i,))
+    return {"ok": True}
+
+@app.post("/api/admin/stories/{i}/reject")
+def admin_reject_story(i: int, b: dict, _=Depends(admin)):
+    q("UPDATE stories SET status='rejected', reject_reason=? WHERE id=?", (str(b.get("reason") or "").strip()[:200], i))
+    return {"ok": True}
+
+@app.get("/api/admin/comments")
+def admin_comments(_=Depends(admin)):
+    return q("""SELECT c.*, s.title AS story_title, s.text AS story_excerpt
+                FROM story_comments c LEFT JOIN stories s ON s.id=c.story_id
+                ORDER BY c.approved ASC, c.id DESC""")
+
+@app.post("/api/admin/comments/{i}/approve")
+def admin_approve_comment(i: int, _=Depends(admin)):
+    q("UPDATE story_comments SET approved=1 WHERE id=?", (i,))
+    return {"ok": True}
+
+@app.delete("/api/admin/comments/{i}")
+def admin_del_comment(i: int, _=Depends(admin)):
+    q("DELETE FROM story_comments WHERE id=?", (i,))
+    return {"ok": True}
+
+# --- Kỉ yếu cộng đồng kéo thả (yearbook_pages) ---
+class YearbookPageIn(BaseModel):
+    title: str = Field(min_length=1, max_length=140)
+    subtitle: str = Field("", max_length=240)
+    chapter_id: int | None = None
+    layout: list[dict] = Field(default_factory=list, max_length=40)
+    author: str = Field("", max_length=60)
+    drive_links: str = Field("", max_length=1500)
+    status: str = Field("pending", pattern="^(draft|pending)$")
+
+@app.get("/api/yearbook/pages")
+def get_yearbook_pages(request: Request, mine: int = 0):
+    adm = is_admin(request)
+    u = _google_user(request)
+    if adm:
+        rows = q("SELECT * FROM yearbook_pages ORDER BY id DESC")
+    elif mine and u:
+        rows = q("SELECT * FROM yearbook_pages WHERE author_email=? ORDER BY id DESC", (u["email"],))
+    else:
+        rows = q("SELECT * FROM yearbook_pages WHERE status='approved' ORDER BY id ASC")
+    for r in rows:
+        try: r["layout"] = json.loads(r.get("layout_json") or "[]")
+        except Exception: r["layout"] = []
+        if not adm and not (mine and u):
+            r.pop("author_email", None)
+    return rows
+
+@app.post("/api/yearbook/pages")
+def create_yearbook_page(b: YearbookPageIn, request: Request):
+    u = _google_user(request)
+    limit("yb_page:" + (u["email"] if u else request.client.host), 15, 3600)
+    now = time.time()
+    dl = _norm_drive_links(b.drive_links, json.dumps(b.layout, ensure_ascii=False))
+    author = b.author.strip() or (u["name"] if u else "Thành viên B1K40")
+    email = u["email"] if u else ""
+    q("""INSERT INTO yearbook_pages(title,subtitle,chapter_id,layout_json,author,author_email,status,drive_links,created,updated_at)
+         VALUES(?,?,?,?,?,?,?,?,?,?)""",
+      (b.title.strip(), b.subtitle.strip(), b.chapter_id or None, json.dumps(b.layout, ensure_ascii=False), author, email, b.status, dl, now, now))
+    row = q("SELECT MAX(id) AS id FROM yearbook_pages", one=True)
+    return {"ok": True, "id": row["id"] if row else None, "status": b.status, "created": now}
+
+@app.patch("/api/yearbook/pages/{i}")
+def update_yearbook_page(i: int, b: dict, request: Request):
+    adm = is_admin(request)
+    u = _google_user(request)
+    pg = q("SELECT * FROM yearbook_pages WHERE id=?", (i,), one=True)
+    if not pg:
+        raise HTTPException(404, "Không tìm thấy trang kỉ yếu.")
+    if not adm:
+        if not (u and pg.get("author_email") == u["email"]):
+            raise HTTPException(403, "Không có quyền chỉnh sửa trang này.")
+        if pg.get("status") == "approved":
+            raise HTTPException(403, "Trang đã xuất bản không thể tự chỉnh sửa trực tiếp.")
+    t = str(b.get("title") if b.get("title") is not None else pg["title"]).strip()[:140]
+    sub = str(b.get("subtitle") if b.get("subtitle") is not None else pg.get("subtitle") or "").strip()[:240]
+    lay = b.get("layout")
+    lay_json = json.dumps(lay, ensure_ascii=False) if isinstance(lay, list) else (pg.get("layout_json") or "[]")
+    dl = _norm_drive_links(str(b.get("drive_links") if b.get("drive_links") is not None else pg.get("drive_links") or ""), lay_json)
+    st = b.get("status") if b.get("status") in ("draft", "pending") else pg["status"]
+    if adm and b.get("status") in ("draft", "pending", "approved", "rejected"):
+        st = b["status"]
+    q("UPDATE yearbook_pages SET title=?, subtitle=?, layout_json=?, drive_links=?, status=?, updated_at=? WHERE id=?",
+      (t, sub, lay_json, dl, st, time.time(), i))
+    return {"ok": True, "status": st}
+
+@app.post("/api/admin/yearbook/pages/{i}/approve")
+def approve_yearbook_page(i: int, _=Depends(admin)):
+    q("UPDATE yearbook_pages SET status='approved', reject_reason='', updated_at=? WHERE id=?", (time.time(), i))
+    return {"ok": True}
+
+@app.post("/api/admin/yearbook/pages/{i}/reject")
+def reject_yearbook_page(i: int, b: dict, _=Depends(admin)):
+    q("UPDATE yearbook_pages SET status='rejected', reject_reason=?, updated_at=? WHERE id=?", (str(b.get("reason") or "").strip()[:200], time.time(), i))
+    return {"ok": True}
+
+@app.delete("/api/admin/yearbook/pages/{i}")
+def del_yearbook_page(i: int, _=Depends(admin)):
+    q("DELETE FROM yearbook_pages WHERE id=?", (i,))
+    return {"ok": True}
+
+# --- Hệ thống Đóng góp kiểu Wiki (Thành viên / Chương / Bài viết / B1K40 / Kỉ yếu / Mốc thời gian) ---
+WIKI_TYPES = ("member", "chapter", "story", "b1k40", "yearbook", "timeline")
+
+class WikiProposalIn(BaseModel):
+    target_type: str = Field(..., pattern="^(member|chapter|story|b1k40|yearbook|timeline)$")
+    target_id: int | None = None
+    action: str = Field("create", pattern="^(create|edit)$")
+    title: str = Field(min_length=1, max_length=140)
+    payload: dict = Field(default_factory=dict)
+    drive_links: str = Field("", max_length=1500)
+    author_name: str = Field("", max_length=60)
+    status: str = Field("pending", pattern="^(draft|pending)$")
+
+def _wiki_log(pid, actor, action, note=""):
+    q("INSERT INTO wiki_audit_log(proposal_id,actor,action,note,created) VALUES(?,?,?,?,?)", (pid, actor, action, note[:300], time.time()))
+
+def _wiki_publish(prop, override_payload=None, actor="admin"):
+    payload = override_payload if isinstance(override_payload, dict) else json.loads(prop.get("payload_json") or "{}")
+    tt = prop["target_type"]
+    act = prop.get("action") or "create"
+    tid = prop.get("target_id")
+    dl = _norm_drive_links(
+        "\n".join(filter(None, [prop.get("drive_links") or "", str(payload.get("drive_links") or "")])),
+        json.dumps(payload, ensure_ascii=False),
+    )
+    if tt == "member":
+        nm = str(payload.get("name") or prop["title"]).strip()[:60]
+        nick = str(payload.get("nick") or "").strip()[:40]
+        quote = str(payload.get("quote") or "").strip()[:200]
+        intro = str(payload.get("intro") or "").strip()[:300]
+        fun = str(payload.get("fun") or "").strip()[:200]
+        role = payload.get("role") if payload.get("role") in ("student", "teacher") else "student"
+        if act == "edit" and tid and q("SELECT 1 FROM members WHERE id=?", (tid,), one=True):
+            q("UPDATE members SET name=?, nick=?, quote=?, intro=?, fun=?, role=?, drive_links=? WHERE id=?", (nm, nick, quote, intro, fun, role, dl, tid))
+        else:
+            q("INSERT INTO members(name,nick,quote,intro,fun,role,drive_links) VALUES(?,?,?,?,?,?,?)", (nm, nick, quote, intro, fun, role, dl))
+    elif tt == "chapter":
+        title = str(payload.get("title") or prop["title"]).strip()[:80]
+        sub = str(payload.get("subtitle") or "").strip()[:120]
+        period = str(payload.get("period") or "").strip()[:60]
+        intro = str(payload.get("intro") or "").strip()[:1200]
+        quote = str(payload.get("quote") or "").strip()[:200]
+        num = max(1, min(99, int(payload.get("number") or (len(q("SELECT id FROM chapters")) + 1))))
+        if act == "edit" and tid and q("SELECT 1 FROM chapters WHERE id=?", (tid,), one=True):
+            q("UPDATE chapters SET number=?, title=?, subtitle=?, period=?, intro=?, quote=?, drive_links=? WHERE id=?", (num, title, sub, period, intro, quote, dl, tid))
+        else:
+            base = f"{num:02d}-{slugify(title)}"; slug, n = base, 1
+            while q("SELECT 1 FROM chapters WHERE slug=?", (slug,), one=True): n += 1; slug = f"{base}-{n}"
+            q("INSERT INTO chapters(slug,number,title,subtitle,period,intro,quote,drive_links) VALUES(?,?,?,?,?,?,?,?)", (slug, num, title, sub, period, intro, quote, dl))
+    elif tt in ("story", "b1k40", "timeline"):
+        title = str(payload.get("title") or prop["title"]).strip()[:140]
+        text = str(payload.get("text") or payload.get("content") or "").strip()[:6000]
+        author = str(payload.get("author") or prop.get("author_name") or "Thành viên B1K40").strip()[:60]
+        topic = str(payload.get("topic") or ("B1K40" if tt == "b1k40" else ("Mốc thời gian" if tt == "timeline" else "Chuyện lớp"))).strip()[:50]
+        kind = "b1k40" if tt == "b1k40" else "story"
+        if tt == "b1k40" and payload.get("update_about"):
+            q("INSERT INTO settings(k,v) VALUES('about',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", (text[:1200],))
+        q("INSERT INTO stories(title,text,author,kind,topic,drive_links,secret,status,created) VALUES(?,?,?,?,?,?,0,'approved',?)",
+          (title, text, author, kind, topic, dl, time.time()))
+    elif tt == "yearbook":
+        title = str(payload.get("title") or prop["title"]).strip()[:140]
+        sub = str(payload.get("subtitle") or "").strip()[:240]
+        lay = payload.get("layout") if isinstance(payload.get("layout"), list) else []
+        now = time.time()
+        q("""INSERT INTO yearbook_pages(title,subtitle,layout_json,author,status,drive_links,created,updated_at)
+             VALUES(?,?,?,?,'approved',?,?,?)""",
+          (title, sub, json.dumps(lay, ensure_ascii=False), prop.get("author_name") or "Thành viên B1K40", dl, now, now))
+    now = time.time()
+    q("UPDATE wiki_proposals SET payload_json=?, drive_links=?, status='published', reject_reason='', reviewer=?, reviewed_at=?, updated_at=? WHERE id=?",
+      (json.dumps(payload, ensure_ascii=False), dl, actor, now, now, prop["id"]))
+    _wiki_log(prop["id"], actor, "publish", f"Xuất bản {tt}")
+
+@app.get("/api/wiki/proposals/mine")
+def my_wiki_proposals(request: Request):
+    u = _google_user(request)
+    if not u:
+        raise HTTPException(401, "Cần đăng nhập Google để xem danh sách đề xuất của bạn.")
+    rows = q("SELECT * FROM wiki_proposals WHERE author_email=? ORDER BY id DESC LIMIT 100", (u["email"],))
+    for r in rows:
+        try: r["payload"] = json.loads(r.get("payload_json") or "{}")
+        except Exception: r["payload"] = {}
+    return rows
+
+@app.post("/api/wiki/proposals")
+def create_wiki_proposal(b: WikiProposalIn, request: Request):
+    u = _google_user(request)
+    limit("wiki:" + (u["email"] if u else request.client.host), 20, 3600)
+    now = time.time()
+    dl = _norm_drive_links(b.drive_links, json.dumps(b.payload, ensure_ascii=False))
+    aname = b.author_name.strip() or (u["name"] if u else "Thành viên B1K40")
+    aemail = u["email"] if u else ""
+    q("""INSERT INTO wiki_proposals(target_type,target_id,action,title,payload_json,drive_links,author_name,author_email,status,created,updated_at)
+         VALUES(?,?,?,?,?,?,?,?,?,?,?)""",
+      (b.target_type, b.target_id, b.action, b.title.strip(), json.dumps(b.payload, ensure_ascii=False), dl, aname, aemail, b.status, now, now))
+    pid = q("SELECT MAX(id) AS id FROM wiki_proposals", one=True)["id"]
+    _wiki_log(pid, aname, b.status, b.title.strip())
+    return {"ok": True, "id": pid, "status": b.status, "created": now}
+
+@app.patch("/api/wiki/proposals/{i}")
+def update_wiki_proposal(i: int, b: dict, request: Request):
+    adm = is_admin(request)
+    u = _google_user(request)
+    p = q("SELECT * FROM wiki_proposals WHERE id=?", (i,), one=True)
+    if not p:
+        raise HTTPException(404, "Không tìm thấy đề xuất.")
+    if not adm:
+        if not (u and p.get("author_email") == u["email"]):
+            raise HTTPException(403, "Bạn chỉ có thể chỉnh sửa đề xuất của chính mình.")
+        if p.get("status") not in ("draft", "rejected"):
+            raise HTTPException(403, "Chỉ được chỉnh sửa bản nháp hoặc đề xuất bị từ chối.")
+    title = str(b.get("title") if b.get("title") is not None else p["title"]).strip()[:140]
+    payload = b.get("payload") if isinstance(b.get("payload"), dict) else json.loads(p.get("payload_json") or "{}")
+    dl = _norm_drive_links(str(b.get("drive_links") if b.get("drive_links") is not None else p.get("drive_links") or ""), json.dumps(payload, ensure_ascii=False))
+    st = b.get("status") if b.get("status") in ("draft", "pending") else p["status"]
+    now = time.time()
+    q("UPDATE wiki_proposals SET title=?, payload_json=?, drive_links=?, status=?, reject_reason='', updated_at=? WHERE id=?",
+      (title, json.dumps(payload, ensure_ascii=False), dl, st, now, i))
+    _wiki_log(i, "admin" if adm else (u["name"] if u else "user"), "edit", f"Cập nhật -> {st}")
+    return {"ok": True, "status": st}
+
+@app.get("/api/admin/wiki/proposals")
+def admin_wiki_proposals(target_type: str = "", status: str = "", author: str = "", _=Depends(admin)):
+    rows = q("SELECT * FROM wiki_proposals ORDER BY CASE WHEN status='pending' THEN 0 ELSE 1 END, id DESC LIMIT 200")
+    out = []
+    for r in rows:
+        if target_type and r.get("target_type") != target_type: continue
+        if status and r.get("status") != status: continue
+        if author and author.strip().lower() not in f"{r.get('author_name') or ''} {r.get('author_email') or ''}".lower(): continue
+        try: r["payload"] = json.loads(r.get("payload_json") or "{}")
+        except Exception: r["payload"] = {}
+        cur = None
+        if r.get("target_id"):
+            if r["target_type"] == "member": cur = q("SELECT * FROM members WHERE id=?", (r["target_id"],), one=True)
+            elif r["target_type"] == "chapter": cur = q("SELECT * FROM chapters WHERE id=?", (r["target_id"],), one=True)
+        r["current_target"] = cur
+        out.append(r)
+    return out
+
+@app.post("/api/admin/wiki/proposals/{i}/approve")
+async def admin_approve_wiki(i: int, request: Request, _=Depends(admin)):
+    p = q("SELECT * FROM wiki_proposals WHERE id=?", (i,), one=True)
+    if not p:
+        raise HTTPException(404, "Không tìm thấy đề xuất.")
+    b = {}
+    try:
+        raw = await request.body()
+        if raw: b = json.loads(raw)
+    except Exception:
+        b = {}
+    _wiki_publish(p, b.get("payload") if isinstance(b.get("payload"), dict) else None, "admin")
+    return {"ok": True, "status": "published"}
+
+@app.post("/api/admin/wiki/proposals/{i}/reject")
+def admin_reject_wiki(i: int, b: dict, _=Depends(admin)):
+    p = q("SELECT id FROM wiki_proposals WHERE id=?", (i,), one=True)
+    if not p: raise HTTPException(404, "Không tìm thấy đề xuất.")
+    reason = str(b.get("reason") or "").strip()[:240]
+    now = time.time()
+    q("UPDATE wiki_proposals SET status='rejected', reject_reason=?, reviewer='admin', reviewed_at=?, updated_at=? WHERE id=?", (reason, now, now, i))
+    _wiki_log(i, "admin", "reject", reason)
+    return {"ok": True, "status": "rejected"}
+
+@app.post("/api/admin/wiki/proposals/bulk")
+def admin_bulk_wiki(b: dict, _=Depends(admin)):
+    act = str(b.get("action") or "")
+    ids = [int(x) for x in (b.get("ids") or []) if int(x) > 0]
+    reason = str(b.get("reason") or "").strip()[:240]
+    done = 0
+    for pid in ids:
+        p = q("SELECT * FROM wiki_proposals WHERE id=?", (pid,), one=True)
+        if not p: continue
+        if act == "approve" and p.get("status") == "pending":
+            _wiki_publish(p, None, "admin"); done += 1
+        elif act == "reject" and p.get("status") == "pending":
+            now = time.time()
+            q("UPDATE wiki_proposals SET status='rejected', reject_reason=?, reviewer='admin', reviewed_at=?, updated_at=? WHERE id=?", (reason, now, now, pid))
+            _wiki_log(pid, "admin", "reject", reason); done += 1
+    return {"ok": True, "count": done}
+
+@app.get("/api/admin/wiki/audit")
+def admin_wiki_audit(_=Depends(admin)):
+    return q("SELECT * FROM wiki_audit_log ORDER BY id DESC LIMIT 100")
 
 @app.get("/healthz")
 def healthz(): return {"ok": True}

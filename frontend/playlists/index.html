@@ -21,7 +21,7 @@
       <div class="mh-head-row">
         <p class="ed-inline-meta" id="pl-meta">THPT Chuyên Lê Quý Đôn</p>
         <div class="mh-head-acts">
-          <button class="btn-wave mh-add-btn" id="mh-open-add" type="button">+ Thêm nhạc</button>
+          <button class="btn-wave mh-add-btn" id="mh-open-add" type="button">+ Đề xuất nhạc</button>
           <a class="link-pen mh-ext-link" href="/upload/">Đóng góp ảnh / video ↗</a>
         </div>
       </div>
@@ -45,14 +45,46 @@
       </div>
     </div>
 
-    <section class="mh-search-box" aria-label="Tìm nhạc YouTube">
-      <form class="mh-search-form" id="mh-search-form">
-        <label class="sr-only" for="mh-search-q">Tìm bài hát trên YouTube</label>
-        <input id="mh-search-q" type="search" placeholder="Tìm bài hát trên YouTube để nghe thử hoặc đề xuất..." autocomplete="off">
-        <button class="btn-wave mh-search-btn" id="mh-search-btn" type="submit">Tìm YouTube</button>
+    <!-- Tái sử dụng trực tiếp khu vực Đề xuất nhạc từ /upload/ (YouTube Search / Link / Audio) -->
+    <section class="mh-search-box" id="pl-suggest-box" aria-label="Đề xuất bài hát cho lớp">
+      <div class="mh-sug-head">
+        <h2>Đề xuất bài hát vào Playlist lớp</h2>
+        <p class="mh-auth-note mh-auth-dark" id="mh-auth-note"></p>
+      </div>
+      <div class="up-yt-search-row">
+        <input id="up-yt-q" type="text" maxlength="100" placeholder="Tìm tên bài hát hoặc ca sĩ trên YouTube…">
+        <button class="btn-wave" id="up-yt-search-btn" type="button">Tìm YouTube</button>
+      </div>
+      <div class="up-yt-results" id="up-yt-results" hidden></div>
+
+      <form class="raw-form mh-sug-form" id="up-music-form">
+        <div class="mh-sug-grid">
+          <label>Link YouTube / Google Drive (hoặc chọn file âm thanh)
+            <input id="up-yt-url" type="url" maxlength="400" placeholder="https://www.youtube.com/watch?v=... hoặc https://drive.google.com/...">
+          </label>
+          <label>Hoặc chọn file âm thanh hợp pháp (MP3, WAV, M4A, AAC, OGG, FLAC · ≤ 15 MB)
+            <input id="up-audio-file" type="file" accept="audio/mpeg,audio/wav,audio/mp4,audio/aac,audio/ogg,audio/flac,.mp3,.wav,.m4a,.aac,.ogg,.flac">
+          </label>
+        </div>
+        <div class="up-yt-preview" id="up-yt-preview" hidden>
+          <img id="up-yt-thumb" src="" alt="">
+          <div>
+            <strong id="up-yt-ptitle"></strong>
+            <span id="up-yt-pchan"></span>
+          </div>
+          <button class="mh-row-chip" id="up-yt-prev-play" type="button">▶ Nghe thử</button>
+        </div>
+        <div class="mh-sug-grid">
+          <label>Tên bài hát<input id="up-m-title" type="text" maxlength="120" required placeholder="Tên bài hát"></label>
+          <label>Nghệ sĩ / Ca sĩ<input id="up-m-artist" type="text" maxlength="100" placeholder="Tên ca sĩ hoặc kênh"></label>
+        </div>
+        <label>Lời nhắn kỷ niệm (không bắt buộc)<input id="up-m-cap" type="text" maxlength="300" placeholder="Bài này gắn với kỷ niệm nào của lớp?"></label>
+        <label class="up-chk"><input id="up-m-rights" type="checkbox" checked> <span>Tôi xác nhận nội dung phù hợp và tôn trọng bản quyền khi chia sẻ cho lớp.</span></label>
+        <div class="gb-form-act">
+          <button class="btn-wave" id="up-music-submit" type="submit">Gửi đề xuất nhạc</button>
+          <span class="msg" id="up-music-msg" role="status" aria-live="polite"></span>
+        </div>
       </form>
-      <p class="mh-search-status" id="mh-search-status" hidden></p>
-      <div class="mh-search-res" id="mh-search-res" hidden></div>
     </section>
 
     <div class="mh-tabs" id="pl-tabs" role="tablist" aria-label="Danh sách phát" hidden></div>
@@ -67,80 +99,6 @@
       </div>
     </div>
   </section>
-
-  <div class="mh-modal" id="mh-add-modal" role="dialog" aria-modal="true" aria-labelledby="mh-add-title" hidden>
-    <div class="mh-modal-card">
-      <div class="mh-modal-head">
-        <h2 id="mh-add-title">Thêm nhạc vào thư viện lớp</h2>
-        <button class="mh-modal-close" id="mh-add-close" type="button" aria-label="Đóng hộp thoại">×</button>
-      </div>
-      <p class="mh-auth-note" id="mh-auth-note"></p>
-      <div class="mh-mtabs" role="tablist">
-        <button class="mh-mtab is-on" type="button" data-m="link">Dán link YouTube</button>
-        <button class="mh-mtab" type="button" data-m="search">Tìm YouTube</button>
-        <button class="mh-mtab" type="button" data-m="audio">Tải tệp âm thanh</button>
-      </div>
-
-      <div class="mh-mpanel" id="mh-m-link">
-        <div class="mh-field">
-          <label for="mh-yt-url">Link YouTube (youtube.com, youtu.be, music.youtube.com)</label>
-          <div class="mh-inline-row">
-            <input id="mh-yt-url" type="url" placeholder="https://www.youtube.com/watch?v=...">
-            <button class="mh-sub-btn" id="mh-yt-check" type="button">Kiểm tra</button>
-          </div>
-        </div>
-        <div class="mh-yt-preview" id="mh-yt-preview" hidden></div>
-        <div class="mh-field">
-          <label for="mh-yt-title">Tên bài hát</label>
-          <input id="mh-yt-title" type="text" placeholder="Tự động điền khi kiểm tra link">
-        </div>
-        <div class="mh-field">
-          <label for="mh-yt-artist">Nghệ sĩ / Kênh</label>
-          <input id="mh-yt-artist" type="text" placeholder="Tên ca sĩ hoặc kênh">
-        </div>
-        <div class="mh-field">
-          <label for="mh-yt-note">Lời nhắn / Kỷ niệm gắn với bài hát (không bắt buộc)</label>
-          <input id="mh-yt-note" type="text" placeholder="Ví dụ: Bài hay bật giờ ra chơi...">
-        </div>
-        <button class="btn-wave mh-submit-btn" id="mh-yt-submit" type="button">Gửi duyệt vào Nhạc lớp</button>
-      </div>
-
-      <div class="mh-mpanel" id="mh-m-search" hidden>
-        <div class="mh-inline-row">
-          <input id="mh-ms-q" type="search" placeholder="Nhập tên bài hát hoặc ca sĩ...">
-          <button class="mh-sub-btn" id="mh-ms-btn" type="button">Tìm</button>
-        </div>
-        <p class="mh-search-status" id="mh-ms-status" hidden></p>
-        <div class="mh-ms-res" id="mh-ms-res"></div>
-      </div>
-
-      <div class="mh-mpanel" id="mh-m-audio" hidden>
-        <div class="mh-field">
-          <label for="mh-au-file">Chọn tệp âm thanh (MP3, WAV, M4A, AAC, OGG, FLAC · tối đa 30 MB)</label>
-          <input id="mh-au-file" type="file" accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,audio/*">
-        </div>
-        <div class="mh-field">
-          <label for="mh-au-title">Tên bài hát</label>
-          <input id="mh-au-title" type="text" placeholder="Nhập tên bài hát">
-        </div>
-        <div class="mh-field">
-          <label for="mh-au-artist">Nghệ sĩ / Người thể hiện</label>
-          <input id="mh-au-artist" type="text" placeholder="Ví dụ: B1K40 Acoustic">
-        </div>
-        <div class="mh-field">
-          <label for="mh-au-note">Lời nhắn (không bắt buộc)</label>
-          <input id="mh-au-note" type="text" placeholder="Ghi chú ngắn...">
-        </div>
-        <label class="mh-chk">
-          <input id="mh-au-rights" type="checkbox">
-          <span>Tôi xác nhận tệp âm thanh này hợp lệ để chia sẻ nội bộ trong kỷ yếu lớp.</span>
-        </label>
-        <button class="btn-wave mh-submit-btn" id="mh-au-submit" type="button">Tải lên &amp; gửi duyệt</button>
-      </div>
-
-      <p class="mh-add-status" id="mh-add-status" role="status" aria-live="polite"></p>
-    </div>
-  </div>
 </main>
 <script src="/config.js"></script>
 <script src="/js/motion.js"></script>
