@@ -1974,6 +1974,95 @@ def admin_bulk_wiki(b: dict, _=Depends(admin)):
 def admin_wiki_audit(_=Depends(admin)):
     return q("SELECT * FROM wiki_audit_log ORDER BY id DESC LIMIT 100")
 
+# --- Cấu hình Cuộn phim Trang chủ công khai (không cần Admin, validate chặt, chống xung đột version) ---
+DEFAULT_HOME_FILMSTRIP = ["local:04", "local:14", "local:16", "local:12"]
+
+def _valid_local_frame_nos():
+    nos = {"01","02","03","04","05","06","07","08","11","12","13","14","16","17"}
+    mf = FRONT / "assets" / "photos" / "manifest.json"
+    if mf.is_file():
+        try:
+            arr = json.loads(mf.read_text(encoding="utf-8"))
+            if isinstance(arr, list):
+                for it in arr:
+                    if isinstance(it, dict) and it.get("no"):
+                        nos.add(str(it["no"]).strip())
+        except Exception:
+            pass
+    return nos
+
+def _read_home_filmstrip():
+    row = q("SELECT v FROM settings WHERE k='home_filmstrip_config'", one=True)
+    if row and row.get("v"):
+        try:
+            d = json.loads(row["v"])
+            fids = d.get("frameIds")
+            if isinstance(fids, list) and fids:
+                return {
+                    "frameIds": [str(x) for x in fids[:12]],
+                    "version": int(d.get("version") or 1),
+                    "updatedAt": float(d.get("updatedAt") or 0),
+                    "isDefault": False,
+                }
+        except Exception:
+            pass
+    return {"frameIds": list(DEFAULT_HOME_FILMSTRIP), "version": 0, "updatedAt": 0, "isDefault": True}
+
+class HomeFilmstripIn(BaseModel):
+    frameIds: list[str] = Field(..., min_length=1, max_length=12)
+    expectedVersion: int | None = None
+
+@app.get("/api/home-filmstrip")
+def get_home_filmstrip(res: Response):
+    res.headers["Cache-Control"] = "no-store, max-age=0"
+    return _read_home_filmstrip()
+
+@app.put("/api/home-filmstrip")
+def save_home_filmstrip(b: HomeFilmstripIn, request: Request, res: Response):
+    res.headers["Cache-Control"] = "no-store, max-age=0"
+    limit("filmstrip:" + request.client.host, 12, 300)
+    local_nos = _valid_local_frame_nos()
+    pub_mems = {str(r["id"]) for r in q("SELECT id FROM memories WHERE secret=0 OR secret IS NULL")}
+    clean, seen = [], set()
+    for raw in b.frameIds:
+        fid = str(raw or "").strip()
+        if not fid or fid in seen:
+            continue
+        if fid.startswith("local:"):
+            no = fid[6:].strip()
+            if no not in local_nos:
+                raise HTTPException(400, f"Khung ảnh cục bộ không hợp lệ: {fid}")
+            fid = f"local:{no}"
+        elif fid.startswith("mem:"):
+            mid = fid[4:].strip()
+            if not mid.isdigit() or mid not in pub_mems:
+                raise HTTPException(400, f"Ảnh thư viện không tồn tại hoặc không công khai: {fid}")
+            fid = f"mem:{mid}"
+        else:
+            raise HTTPException(400, f"Định dạng mã khung không hợp lệ: {fid}")
+        seen.add(fid)
+        clean.append(fid)
+        if len(clean) >= 12:
+            break
+    if not clean:
+        raise HTTPException(400, "Cần chọn ít nhất 1 khung hình cho Cuộn phim.")
+    cur = _read_home_filmstrip()
+    if b.expectedVersion is not None and int(b.expectedVersion) != int(cur["version"]):
+        return JSONResponse(
+            {
+                "detail": "Cấu hình Cuộn phim vừa được người khác cập nhật. Vui lòng tải lại cấu hình mới trước khi lưu.",
+                "conflict": True,
+                "current": cur,
+            },
+            status_code=409,
+        )
+    nxt = {"frameIds": clean, "version": int(cur["version"]) + 1, "updatedAt": time.time(), "isDefault": False}
+    q(
+        "INSERT INTO settings(k,v) VALUES('home_filmstrip_config',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+        (json.dumps({"frameIds": nxt["frameIds"], "version": nxt["version"], "updatedAt": nxt["updatedAt"]}, ensure_ascii=False),),
+    )
+    return {"ok": True, **nxt}
+
 @app.get("/healthz")
 def healthz(): return {"ok": True}
 

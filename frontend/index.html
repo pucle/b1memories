@@ -137,10 +137,70 @@
         </div>
         <h2 class="story-h m-mask"><span>B1K40 · CUỘN PHIM</span></h2>
         <div class="story-prog" aria-hidden="true"><b></b></div>
-        <div><button class="btn-cta" id="proj" type="button">Chiếu phim</button></div>
+        <div class="story-acts">
+          <button class="btn-cta" id="proj" type="button">Chiếu phim</button>
+          <button class="story-cust-btn" id="fs-open-btn" type="button">Tùy chỉnh cuộn phim</button>
+        </div>
       </div>
     </div>
   </section>
+
+  <!-- Modal Tùy chỉnh Cuộn phim Trang chủ công khai -->
+  <div class="mh-modal" id="fs-modal" role="dialog" aria-modal="true" aria-labelledby="fs-modal-h" hidden>
+    <div class="mh-modal-card fs-modal-card">
+      <div class="mh-modal-head">
+        <h2 id="fs-modal-h">Tùy chỉnh Cuộn phim Trang chủ</h2>
+        <button class="mh-modal-close" id="fs-close-btn" type="button" aria-label="Đóng">×</button>
+      </div>
+      <p class="mh-auth-note" id="fs-sub-note">Thêm, xóa hoặc sắp xếp lại các khung hình hiển thị tại mục B1K40 · CUỘN PHIM. Bấm <strong>Lưu cho web</strong> để lưu cấu hình chung cho mọi người.</p>
+
+      <div class="fs-preview-box" id="fs-preview-box" hidden>
+        <div class="fs-pv-stage">
+          <img id="fs-pv-img" src="" alt="Xem trước khung hình">
+          <div class="fs-pv-meta">
+            <strong id="fs-pv-num">Khung 01</strong>
+            <span id="fs-pv-cap"></span>
+          </div>
+        </div>
+        <div class="fs-pv-ctrls">
+          <button class="mh-mtab" id="fs-pv-prev" type="button">← Khung trước</button>
+          <span class="ed-inline-meta" id="fs-pv-ind">1 / 4</span>
+          <button class="mh-mtab" id="fs-pv-next" type="button">Khung sau →</button>
+          <button class="mh-mtab" id="fs-pv-close" type="button">Đóng xem trước</button>
+        </div>
+      </div>
+
+      <div class="fs-cols">
+        <section class="fs-col" aria-label="Danh sách khung hình đang hiển thị">
+          <div class="fs-col-hd">
+            <h3>Đang hiển thị (<span id="fs-sel-cnt">0</span>/12)</h3>
+            <button class="mh-mtab" id="fs-preview-btn" type="button">Xem trước</button>
+          </div>
+          <p class="mh-auth-note" id="fs-sel-empty" hidden>Chưa chọn khung hình nào. Hãy chọn ảnh từ Thư viện ảnh bên phải.</p>
+          <ol class="fs-sel-list" id="fs-sel-list"></ol>
+        </section>
+
+        <section class="fs-col" aria-label="Thư viện ảnh của lớp">
+          <div class="fs-col-hd">
+            <h3>Thư viện ảnh lớp</h3>
+            <input class="fs-search" id="fs-lib-q" type="search" placeholder="Tìm ảnh theo mã hoặc tên…">
+          </div>
+          <p class="mh-auth-note" id="fs-lib-status">Đang tải thư viện ảnh…</p>
+          <div class="fs-lib-grid" id="fs-lib-grid"></div>
+        </section>
+      </div>
+
+      <div class="fs-foot">
+        <span class="msg fs-status-msg" id="fs-msg" role="status" aria-live="polite"></span>
+        <div class="fs-foot-acts">
+          <button class="mh-mtab" id="fs-reload-btn" type="button" hidden>Tải cấu hình mới</button>
+          <button class="mh-mtab" id="fs-reset-btn" type="button">Đặt lại</button>
+          <button class="mh-mtab" id="fs-cancel-btn" type="button">Hủy</button>
+          <button class="btn-wave" id="fs-save-btn" type="button">Lưu cho web</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- S6 Biên chất lỏng 3 -->
   <div class="liq-wave liq-top-dark m-idle" data-scroll-track="1" aria-hidden="true">
