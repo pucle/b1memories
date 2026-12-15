@@ -171,7 +171,7 @@ body[data-scroll-tone="dusk"]     { --bg: #4A1C1A; --vig-op: .24; --leak-op: .16
 /* Tắt hoàn toàn lớp SVG tĩnh cũ để dùng 1 canvas .fx-grain duy nhất */
 body::before { display: none; }
 
-/* A1: Film Grain procedural (1 canvas toàn viewport, random độc lập từng frame, không lặp tile, không dịch chuyển khối) */
+/* A1: Film Grain procedural (nhẹ trong trẻo trên trang sáng, đậm chất phim hơn trên trang tối) */
 .fx-grain {
   position: fixed;
   inset: 0;
@@ -179,55 +179,66 @@ body::before { display: none; }
   height: 100%;
   pointer-events: none;
   z-index: 52;
-  opacity: .065;
+  opacity: .028;
   contain: strict;
 }
-.fx-grain.is-static { opacity: .042; }
-.fx-grain.is-coarse { opacity: .105; }
-.fx-grain.is-coarse.is-static { opacity: .065; }
-body[data-atmos="minimal"] .fx-grain { opacity: .025; }
+body.tone-dark .fx-grain,
+body[data-atmos="darkroom"] .fx-grain,
+body[data-atmos="night"] .fx-grain { opacity: .072; }
+.fx-grain.is-static { opacity: .022; }
+.fx-grain.is-coarse { opacity: .085; }
+.fx-grain.is-coarse.is-static { opacity: .05; }
+body[data-atmos="minimal"] .fx-grain { opacity: .018; }
 
-/* A2: Vignette nâu cam ẤM + nâng đen ấm #2A0A0E .04 (KHÔNG xám bẩn, KHÔNG mix-blend-mode) */
+/* A2: Phân biệt theo theme — Trang sáng dùng vầng sáng nắng ấm nhẹ (KHÔNG phủ vignette tối); Trang tối giữ vignette cinematic */
 .fx-vig {
   position: fixed; inset: 0; pointer-events: none; z-index: 51;
-  background: radial-gradient(ellipse at 50% 46%, rgba(42, 10, 14, .03) 0%, rgba(42, 10, 14, .04) 56%, rgba(58, 18, 8, .20) 100%);
+  background: radial-gradient(ellipse 84% 58% at 86% 0%, rgba(255, 244, 210, .24) 0%, rgba(255, 232, 180, .08) 46%, transparent 74%);
   opacity: 1;
   contain: strict;
   transition: opacity 900ms var(--ease-out);
 }
-body[data-atmos="darkroom"] .fx-vig {
-  background: radial-gradient(ellipse at 50% 46%, rgba(42, 10, 14, .03) 0%, rgba(42, 10, 14, .05) 48%, rgba(16, 6, 4, .30) 100%);
+body.tone-dark .fx-vig,
+body[data-atmos="darkroom"] .fx-vig,
+body[data-atmos="night"] .fx-vig {
+  background: radial-gradient(ellipse at 50% 46%, rgba(42, 10, 14, .03) 0%, rgba(42, 10, 14, .06) 48%, rgba(16, 6, 4, .30) 100%);
 }
 
 /* A3: Rò sáng phim vàng ấm tự nhiên góc phải trên (mềm mại, không gắt) */
 .fx-leak {
-  position: fixed; top: -8vh; right: -8vw; width: 52vw; height: 48vh;
+  position: fixed; top: -8vh; right: -8vw; width: 56vw; height: 52vh;
   pointer-events: none; z-index: 50;
-  background: radial-gradient(ellipse at 80% 18%, rgba(255, 198, 122, .38) 0%, rgba(235, 114, 72, .18) 42%, rgba(251, 221, 224, .08) 68%, transparent 86%);
-  opacity: .07;
+  background: radial-gradient(ellipse at 82% 16%, rgba(255, 224, 152, .42) 0%, rgba(255, 196, 118, .18) 44%, rgba(255, 240, 214, .08) 70%, transparent 88%);
+  opacity: .16;
   will-change: transform, opacity; contain: layout style paint;
-  animation: fx-leak-drift 48s ease-in-out infinite alternate;
+  animation: fx-leak-drift 42s ease-in-out infinite alternate;
   transition: opacity 1100ms var(--ease-out);
 }
-.fx-leak.is-flare { opacity: .24; }
+body.tone-dark .fx-leak { opacity: .08; }
+.fx-leak.is-flare { opacity: .28; }
 @keyframes fx-leak-drift {
   from { transform: translate3d(0, 0, 0) scale(1); }
   to   { transform: translate3d(-3.5vw, 4vh, 0) scale(1.06); }
 }
 
-/* Ánh nắng chiều sân trường — tia nắng xiên mềm qua tán cây (golden-hour, không neon) */
+/* Ánh nắng tự nhiên cho trang sáng (Sunlight / Sunbeams / Soft Glow vàng ấm trong trẻo) */
 .fx-sunlight {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 46;
   background:
-    linear-gradient(126deg, rgba(255, 232, 174, .18) 0%, rgba(255, 218, 148, .08) 18%, transparent 36%, rgba(255, 228, 166, .11) 46%, transparent 62%),
-    radial-gradient(ellipse 68% 52% at 88% 4%, rgba(255, 226, 174, .24) 0%, rgba(255, 206, 138, .10) 44%, transparent 74%),
-    radial-gradient(ellipse 46% 36% at 12% 88%, rgba(255, 232, 192, .12) 0%, transparent 70%);
-  opacity: .88;
+    linear-gradient(124deg, rgba(255, 246, 212, .32) 0%, rgba(255, 234, 178, .16) 15%, transparent 32%, rgba(255, 242, 198, .20) 44%, transparent 58%, rgba(255, 238, 188, .14) 70%, transparent 84%),
+    radial-gradient(ellipse 72% 56% at 88% 4%, rgba(255, 240, 194, .36) 0%, rgba(255, 222, 154, .16) 44%, transparent 74%),
+    radial-gradient(ellipse 52% 40% at 10% 88%, rgba(255, 244, 212, .22) 0%, transparent 72%);
+  opacity: .92;
   contain: strict;
-  animation: fx-sun-breathe 24s ease-in-out infinite alternate;
+  animation: fx-sun-breathe 26s ease-in-out infinite alternate;
+}
+body.tone-dark .fx-sunlight,
+body[data-atmos="darkroom"] .fx-sunlight,
+body[data-atmos="night"] .fx-sunlight {
+  opacity: .22;
 }
 @keyframes fx-sun-breathe {
   from { opacity: .72; transform: translate3d(0, 0, 0); }
@@ -270,12 +281,17 @@ body[data-atmos="darkroom"] .fx-vig {
   to   { transform: translate3d(14px, 0, 0) rotate(22deg) scale(1.04); }
 }
 
-/* Lớp "Hoài niệm" TĨNH bật mặc định (vignette ấm, không duplicate grain) */
+/* Vignette hoài niệm CHỈ áp dụng cho trang tối/cinematic — KHÔNG làm tối trang sáng */
 .nostalgia-vig {
   position: fixed; inset: 0; pointer-events: none; z-index: 47;
-  background: radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(58, 18, 8, .17) 100%);
+  background: radial-gradient(ellipse at 50% 46%, transparent 54%, rgba(36, 12, 8, .22) 100%);
+  opacity: 0;
   contain: strict;
+  transition: opacity 500ms var(--ease-out);
 }
+body.tone-dark .nostalgia-vig,
+body[data-atmos="darkroom"] .nostalgia-vig,
+body[data-atmos="night"] .nostalgia-vig { opacity: 1; }
 html.nostalgia-off .nostalgia-vig,
 html.nostalgia-off .fx-sunlight,
 html.nostalgia-off .fx-petals { display: none !important; }
@@ -300,8 +316,8 @@ html.nostalgia-off .photo-box::after, html.nostalgia-off .pf-frame-wrap::after {
 }
 
 /* B2: Tráng phim toàn trang (700ms) + B4: Cắt phim (120ms) */
-html.fx-developing body { filter: brightness(.62); }
-html.fx-developing .fx-grain { opacity: .15; }
+html.fx-developing body.tone-dark { filter: brightness(.68); }
+html.fx-developing body.tone-dark .fx-grain { opacity: .09; }
 html.fx-cut main { transform: translateY(6px); filter: brightness(1.08); transition: transform 120ms var(--ease-out), filter 120ms var(--ease-out); }
 
 /* B5: Ảnh có hơi thở (Ken Burns nhẹ) + màu phim ấm */
@@ -3060,13 +3076,15 @@ body.tone-dark .b1-drive-st.is-bad { color: #FF9494; }
 #pl-suggest-box .up-yt-preview strong { color: var(--paper-1); }
 #pl-suggest-box .up-yt-preview span { color: var(--pink); }
 
-/* Cuộn phim: thanh điều khiển kích thước Nhỏ / Vừa / Lớn + modal gửi nhiều ảnh */
+/* Cuộn phim: 3 mức kích thước mới — Rất nhỏ (xs: 6 cột) / Vừa (md: 4 cột = Nhỏ cũ) / Lớn (lg: lưới 12 cột bất đối xứng = Vừa cũ) */
 .roll-bar-right { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .roll-sizes { display: inline-flex; gap: 4px; }
-.proof-flow.is-size-sm { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.proof-flow.is-size-sm .pf-cell { grid-column: span 1 !important; }
-.proof-flow.is-size-lg { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; }
-.proof-flow.is-size-lg .pf-cell { grid-column: span 2 !important; max-width: 960px; width: 100%; margin-inline: auto; }
+.proof-flow.is-size-xs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
+.proof-flow.is-size-xs .pf-cell { grid-column: span 1 !important; }
+.proof-flow.is-size-xs .pf-meta { font-size: 11px; margin-top: 4px; }
+.proof-flow.is-size-md { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.proof-flow.is-size-md .pf-cell { grid-column: span 1 !important; }
+.proof-flow.is-size-lg { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 28px 16px; }
 .roll-up-prev { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
 .roll-up-th { width: 76px; font-size: 11px; text-align: center; }
 .roll-up-th img { width: 76px; height: 56px; object-fit: cover; border: 1px solid rgba(42, 10, 14, .2); display: block; margin-bottom: 3px; }
@@ -3188,15 +3206,20 @@ html, body { overflow-x: clip; }
 .hc-mini strong { font-family: var(--font-display); text-transform: uppercase; font-size: 1.15rem; color: #FFE29A; }
 .hc-mini span { font-size: 13px; color: var(--pink); }
 
+@media (max-width: 1024px) {
+  .proof-flow.is-size-xs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 @media (max-width: 900px) {
   .hj-tile, .hj-wide, .hj-tall, .hj-b1 { grid-column: span 12; }
   .hc-inner, .b1k40-grid { grid-template-columns: 1fr; }
-  .proof-flow.is-size-sm { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proof-flow.is-size-md { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   .mh-sug-grid, .hc-cards { grid-template-columns: 1fr; }
   .b1-contrib-nav { font-size: 11px; padding: 3px 8px; }
   .mh-yt-res-row { grid-template-columns: 68px minmax(0, 1fr); }
-  .proof-flow.is-size-lg { grid-template-columns: 1fr; }
+  .proof-flow.is-size-xs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .proof-flow.is-size-md { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .proof-flow.is-size-lg { grid-template-columns: 1fr; gap: 22px; }
   .proof-flow.is-size-lg .pf-cell { grid-column: span 1 !important; }
 }

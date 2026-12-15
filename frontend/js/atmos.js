@@ -14,9 +14,9 @@ const rP=()=>{try{return localStorage.getItem('b1-fx')}catch(e){return null}},
       sP=v=>{try{localStorage.setItem('b1-fx',v)}catch(e){}};
 const isLite=()=>R.dataset.motion==='lite';
 
-// Hiệu ứng phim & khí quyển BẬT mặc định trên toàn website (vẫn tôn trọng prefers-reduced-motion và công tắc người dùng)
+// Hiệu ứng phim & ánh sáng LUÔN BẬT mặc định trên toàn website (vẫn tôn trọng prefers-reduced-motion)
 const defOn=B.dataset.atmosDefault!=='off';
-let on=QON?(!RM):(!QOFF&&!RM&&(rP()?rP()!=='off':defOn));
+let on=QON?(!RM):(!QOFF&&!RM&&defOn);
 let deg=RM?true:(QNODEG?false:LOW),
     at=B.dataset.atmos||'golden',
     min=at==='minimal',
@@ -57,13 +57,13 @@ function drawGrainFrame(){
   for(let i=0;i<n;i++){
     s^=s<<13;s^=s>>>17;s^=s<<5;
     const v=s&255;
-    // Chỉ giữ hạt mịn ngẫu nhiên, nền trong suốt để không làm đục trang
-    if(v>172){
-      const a=((v-172)*1.65)|0;
-      gBuf[i]=dark?((a<<24)|0x00d8e4f4):((a<<24)|0x001a162e);
-    }else if(v<46){
-      const a=((46-v)*1.4)|0;
-      gBuf[i]=dark?((a<<24)|0x000a0812):((a<<24)|0x00f6eef8);
+    // Chỉ giữ hạt mịn ngẫu nhiên: trên trang sáng dùng tông ấm sáng trong trẻo (không xám đen)
+    if(v>178){
+      const a=((v-178)*1.55)|0;
+      gBuf[i]=dark?((a<<24)|0x00d8e4f4):((a<<24)|0x005a8ab4);
+    }else if(v<42){
+      const a=((42-v)*1.35)|0;
+      gBuf[i]=dark?((a<<24)|0x000a0812):((a<<24)|0x00f0faff);
     }else{
       gBuf[i]=0;
     }
@@ -94,7 +94,20 @@ function flashDust(forceKind){
   const kind=forceKind||(Math.random()<0.34?'scratch':'dust');
   const tint=darkPage?'246,232,216':'58,28,22';
 
-  if(kind==='scratch'){
+  if(!darkPage){
+    // Trên trang sáng: bụi sáng vàng li ti trong vùng ánh nắng (không vẽ xước tối)
+    const count=4+Math.floor(Math.random()*5);
+    for(let i=0;i<count;i++){
+      const x=w*(0.18+Math.random()*0.78),y=h*(0.04+Math.random()*0.68);
+      const r=1.1+Math.random()*2.0;
+      const op=0.22+Math.random()*0.18;
+      const g=dCtx.createRadialGradient(x,y,0,x,y,r*2.4);
+      g.addColorStop(0,`rgba(255,244,200,${op.toFixed(3)})`);
+      g.addColorStop(1,'rgba(255,230,150,0)');
+      dCtx.fillStyle=g;
+      dCtx.beginPath();dCtx.arc(x,y,r*2.4,0,Math.PI*2);dCtx.fill();
+    }
+  }else if(kind==='scratch'){
     // 1 vệt xước dọc siêu mảnh, mờ tự nhiên, không chạy hết màn hình
     const x=w*(0.08+Math.random()*0.84);
     const y0=h*(0.04+Math.random()*0.38);
@@ -336,6 +349,7 @@ window.B1Atmos={
     darkPage=at==='darkroom'||at==='night';
     sunlitPage=!min&&!darkPage&&at!=='burn'&&B.dataset.page!=='admin';
     lo.leak=!min;lo.dust=!min;lo.lamp=darkPage;
+    if(sunlitPage)mountSunlightAndPetals();
     sync();
     if(on)drawGrainFrame();
   },

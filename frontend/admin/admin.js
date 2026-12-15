@@ -233,28 +233,80 @@ async function Content(root){
       ));
       listBox.replaceChildren(...subs.map(s=>{
         const props=Array.isArray(s.proposed_placements)?s.proposed_placements:[];
-        const emailTag=s.uploader_email?(' · Google: '+s.uploader_email):'';
         const isVid=s.kind==='video',isMus=s.kind==='music';
-        const mediaThumb=s.thumb_url||s.thumb||s.file||s.storage_url;
-        const srcTag=s.source_type&&s.source_type!=='upload'?(' ['+s.source_type.toUpperCase()+']'):'';
-        const mediaPreview=(mediaThumb&&(s.kind==='photo'||isVid||s.thumb_url))
-          ? h('img',{src:mediaThumb&&/^https?:\/\//.test(mediaThumb)?mediaThumb:U(mediaThumb),alt:'Xem trước',style:'cursor:pointer',onclick:()=>previewSub(s)})
-          : h('div',{class:'note',style:'cursor:pointer;display:grid;place-items:center;font-weight:700',onclick:()=>previewSub(s)},isMus?'♪ NHẠC':'“');
-        return h('div',{class:'sub'},
-          h('input',{type:'checkbox',checked:sel.has(s.id),style:'width:18px;height:18px;margin-top:6px',onclick:()=>{sel.has(s.id)?sel.delete(s.id):sel.add(s.id);drawSubs()}}),
-          mediaPreview,
-          h('div',{},
-            h('b',{},(isMus?('♪ '+(s.title||'Đề xuất nhạc')+(s.artist?' — '+s.artist:'')):isVid?('▶ '+(s.title||'Video của '+s.name)):(s.kind==='photo'?(s.title||'Ảnh của '+s.name):'Câu chuyện'))+srcTag),
-            h('p',{},(s.kind==='photo'||isVid||isMus)?(s.caption||'Không có chú thích'):s.text),
-            driveLinksEl(s.drive_links,s.storage_url),
-            h('small',{class:'mute'},'Gửi bởi '+s.name+emailTag+(s.year?' · '+s.year:'')+' · '+date(s.created)),
-            h('div',{class:'acts'},
-              h('button',{class:'btn sm',type:'button',onclick:()=>previewSub(s)},'Xem trước'),
-              h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:props,in_playlist:true}}),'Đã duyệt và đăng')},'Duyệt'),
-              h('button',{class:'btn danger sm',type:'button',onclick:()=>previewSub(s)},'Từ chối…')
-            )
+        const isDrv=s.source_type==='drive'||/drive\.google\.com/i.test(String(s.storage_url||'')+' '+String(s.drive_links||''));
+        const mediaThumb=s.thumb_url||s.thumb||s.file||(s.kind==='photo'?s.storage_url:'');
+        const hasImg=!!(mediaThumb&&(s.kind==='photo'||isVid||s.thumb_url));
+        const thumbSrc=hasImg?(/^https?:\/\//.test(mediaThumb)?mediaThumb:U(mediaThumb)):'';
+
+        const thumbWrap=h('div',{class:'sub-thumb-wrap',title:'Bấm để xem trước',onclick:()=>previewSub(s)},
+          hasImg
+            ? h('img',{src:thumbSrc,alt:'Ảnh xem trước',loading:'lazy'})
+            : h('span',{class:'sub-thumb-ph'},isMus?'♪ NHẠC':(isVid?'▶ VIDEO':'“ BÀI VIẾT')),
+          (isVid||s.source_type==='youtube'||(isDrv&&isVid))?h('span',{class:'sub-play-badge'},'▶'):null
+        );
+        const leftCol=h('div',{class:'sub-left'},
+          h('input',{type:'checkbox',class:'sub-chk',checked:sel.has(s.id),'aria-label':'Chọn mục này',onclick:()=>{sel.has(s.id)?sel.delete(s.id):sel.add(s.id);drawSubs()}}),
+          thumbWrap
+        );
+
+        const titleTxt=isMus
+          ? ((s.title||'Đề xuất nhạc')+(s.artist?' — '+s.artist:''))
+          : isVid
+            ? (s.title||'Video của '+s.name)
+            : (s.kind==='photo'?(s.title||'Ảnh của '+s.name):(s.title||'Câu chuyện của '+s.name));
+        const badgeLbl=s.source_type&&s.source_type!=='upload'
+          ? s.source_type.toUpperCase()
+          : (isMus?'AUDIO':(isVid?'VIDEO':(s.kind==='photo'?'ẢNH':'CHUYỆN')));
+
+        const rawCap=(s.kind==='photo'||isVid||isMus)?(s.caption||'').trim():(s.text||'').trim();
+        const capEl=h('p',{class:'sub-cap'+(rawCap?'':' is-empty')},rawCap||'Không có chú thích');
+
+        // Box Google Drive 1 dòng gọn gàng có ellipsis + nút Copy nhanh
+        const driveRe=/https:\/\/(?:drive|docs)\.google\.com\/[^\s<>"'\]\)]+/gi;
+        const dLinks=[],dSeen=new Set();
+        [s.drive_links||'',s.storage_url||'',s.caption||'',s.text||''].forEach(txt=>{
+          let m;while((m=driveRe.exec(String(txt)))!==null){
+            const u=m[0].replace(/[.,;)]+$/,'');
+            if(!dSeen.has(u)){dSeen.add(u);dLinks.push(u)}
+          }
+        });
+        const driveBox=dLinks.length?h('div',{class:'sub-drive-list'},...dLinks.map(u=>{
+          const cpBtn=h('button',{type:'button',class:'sub-drive-copy',onclick:async()=>{
+            try{await navigator.clipboard.writeText(u);cpBtn.textContent='Đã chép';setTimeout(()=>{cpBtn.textContent='Sao chép'},1500)}
+            catch(e){toast('Không sao chép được, hãy mở link trực tiếp',1)}
+          }},'Sao chép');
+          return h('div',{class:'sub-drive-bar'},
+            h('span',{class:'sub-drive-ico','aria-hidden':'true'},'▲'),
+            h('a',{class:'sub-drive-open',href:u,target:'_blank',rel:'noopener noreferrer'},'Mở Google Drive ↗'),
+            h('span',{class:'sub-drive-url',title:u},u),
+            cpBtn
+          );
+        })):null;
+
+        const metaParts=['Gửi bởi '+s.name];
+        if(s.uploader_email)metaParts.push('Google: '+s.uploader_email);
+        if(s.year)metaParts.push(String(s.year));
+        const dStr=date(s.created);
+        if(dStr)metaParts.push(dStr);
+        const metaEl=h('div',{class:'sub-meta'},...metaParts.map((part,idx)=>idx?[' • ',h('span',{},part)]:h('span',{},part)));
+
+        const midCol=h('div',{class:'sub-mid'},
+          h('div',{class:'sub-title-row'},h('span',{class:'sub-title',title:titleTxt},titleTxt),h('span',{class:'sub-src-pill'},badgeLbl)),
+          capEl,
+          driveBox,
+          metaEl
+        );
+
+        const rightCol=h('div',{class:'sub-right'},
+          h('button',{class:'btn sm',type:'button',onclick:()=>previewSub(s)},'Xem trước'),
+          h('div',{class:'sub-right-pair'},
+            h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/'+s.id+'/approve',{method:'POST',json:{placements:props,in_playlist:true}}),'Đã duyệt và đăng')},'Duyệt'),
+            h('button',{class:'btn danger sm',type:'button',onclick:()=>previewSub(s)},'Từ chối')
           )
         );
+
+        return h('article',{class:'sub'+(sel.has(s.id)?' is-sel':'')},leftCol,midCol,rightCol);
       }));
     };
     drawSubs();wrap.append(bulkBox,listBox);return wrap;

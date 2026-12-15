@@ -457,13 +457,11 @@ function chrome(set){
   });
   const znExtraBox=h('div',{className:'zn-extra'},...extraLinks);
 
-  // Hai công tắc riêng ở chân menu: CHUYỂN ĐỘNG (bật mặc định) & HIỆU ỨNG PHIM (tắt mặc định) + Tìm/Nhạc mobile
-  const motBtn=h('button',{className:'link-pen',type:'button','data-motion-toggle':'1','aria-pressed':'true',onclick:()=>{if(window.B1Motion)window.B1Motion.toggle()}},'CHUYỂN ĐỘNG: BẬT');
-  const fxBtn=h('button',{className:'link-pen',type:'button','data-fx-toggle':'1','aria-pressed':'false',onclick:()=>{if(window.B1Atmos)window.B1Atmos.toggle()}},'HIỆU ỨNG PHIM: TẮT');
+  // Thanh công cụ mobile ở chân menu (đã loại bỏ 2 nút bật/tắt Chuyển động và Hiệu ứng phim — cả hai luôn tự động hoạt động)
   const m3=mkMusicBtn();m3.onclick=onMusicClick;musicBtns.push(m3);
   const s3=mkSearchBtn(()=>{toggleNav(false);if(openSearchFn)openSearchFn()});
   const mobTools=h('div',{className:'zn-mob-tools'},s3,m3);
-  const fxRow=h('div',{className:'zn-fx-row'},motBtn,fxBtn,mobTools);
+  const fxRow=h('div',{className:'zn-fx-row'},mobTools);
 
   // Header bên trong menu dùng chính Wordmark B1K40, KHÔNG có ô vuông × trùng lặp
   const menuWm=wm.cloneNode(true);
@@ -838,9 +836,9 @@ const PAGES={
       if(window.B1Motion)window.B1Motion.refresh();
     };
 
-    // VIII. Tùy chỉnh kích thước Cuộn phim (Nhỏ / Vừa / Lớn) không mất vị trí cuộn
-    let curSize=(()=>{try{return localStorage.getItem('b1-roll-size')||'md'}catch(e){return 'md'}})();
-    if(!['sm','md','lg'].includes(curSize))curSize='md';
+    // VIII. Tùy chỉnh 3 mức kích thước Cuộn phim (Rất nhỏ xs / Vừa md / Lớn lg) không mất vị trí cuộn
+    let curSize=(()=>{try{const v=localStorage.getItem('b1-roll-size');return v==='sm'?'md':(v||'md')}catch(e){return 'md'}})();
+    if(!['xs','md','lg'].includes(curSize))curSize='md';
     const syncSizeBtns=()=>{
       $$('[data-rsize]').forEach(b=>{
         const on=b.dataset.rsize===curSize;
@@ -848,7 +846,7 @@ const PAGES={
         b.setAttribute('aria-pressed',String(on));
       });
       const ol=$('.proof-flow');
-      if(ol){ol.classList.remove('is-size-sm','is-size-md','is-size-lg');ol.classList.add('is-size-'+curSize)}
+      if(ol){ol.classList.remove('is-size-xs','is-size-sm','is-size-md','is-size-lg');ol.classList.add('is-size-'+curSize)}
     };
     $$('[data-rsize]').forEach(b=>{
       b.onclick=()=>{
