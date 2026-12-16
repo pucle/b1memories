@@ -10,6 +10,7 @@ from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 import b2_storage as b2
+import video_fix
 
 log = logging.getLogger("class")
 BASE = Path(__file__).parent
@@ -353,6 +354,9 @@ async def lifespan(app):
     anyio.to_thread.current_default_thread_limiter().total_tokens = int(os.getenv("THREADS", "16"))   # chặn quá nhiều upload song song ngốn RAM/kết nối
     if PG: pool.open(wait=True, timeout=45)   # Neon có thể cần vài giây để "đánh thức"
     init_schema()
+    video_fix.init(q, save_file, read_file_bytes, set_file_secret, drop_file)
+    if os.getenv("FIX_VIDEOS") == "1":
+        video_fix.fix_all()
     q("UPDATE submissions SET status='pending' WHERE status='approving'")   # lần duyệt dở dang do máy chủ khởi động lại
     q("DELETE FROM sessions WHERE expires<?", (time.time(),)); q("DELETE FROM google_sessions WHERE expires<?", (time.time(),))
     if b2.enabled():
@@ -1408,6 +1412,8 @@ def open_upload_complete(request: Request, upload_id: str = Form(..., max_length
     dur = max(0.0, min(7200.0, float(duration or 0.0)))
     sid = insert("INSERT INTO submissions(kind,name,title,caption,year,text,file,thumb,video,duration,created,status,proposed_placements,uploader_email,media_hash) VALUES(?,?,'',?,NULL,'',?,?,?,?,?,'pending','[]',?,?)",
                  (kind, u["name"], caption.strip(), f, th, v, dur, now, u["email"], meta["media_hash"]))
+    if kind == "video":
+        video_fix.queue(v)
     return {"ok": True, "id": sid, "kind": kind, "file": f, "thumb": th, "video": v, "duration": dur, "caption": caption.strip(), "created": now}
 
 @app.post("/api/open-upload/register")
