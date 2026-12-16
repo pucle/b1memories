@@ -1,15 +1,28 @@
-# Triển khai: Neon + Render (API) + Firebase (web)
+# Triển khai: Supabase (Postgres) + Render (API) + Firebase (web) + Backblaze (tệp)
 
 Làm theo đúng thứ tự. Tên gọi dùng xuyên suốt: **API** = service `kyyeu-api` trên Render, **Web** = site trên Firebase Hosting.
 
-## 1. Database (Neon)
-1. Tạo project trên neon.com (chọn vùng Singapore nếu có).
-2. Sao chép chuỗi kết nối **pooled** (host có `-pooler`), dạng `postgresql://user:pass@ep-xxx-pooler....neon.tech/neondb?sslmode=require`.
+## 1. Database (Supabase Postgres)
+1. Tạo project trên supabase.com. Trên Windows (không có IPv6 ổn định) dùng **connection pooler** IPv4, cổng 6543, user `postgres.PROJECT_REF`, thêm `?sslmode=require`.
+   Ví dụ: `postgresql://postgres.xxxx:MAT_KHAU@aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require`.
+   Trong mật khẩu, ký tự `@` phải viết `%40`. Host `db.xxxx.supabase.co` thường chỉ có IPv6 nên máy Windows hay lỗi DNS.
+2. Chuyển dữ liệu từ Neon (giữ nguyên ID): trên máy, trong `backend/`:
+
+```
+set SOURCE_DATABASE_URL=postgresql://...neon.tech/neondb?sslmode=require
+set DATABASE_URL=postgresql://postgres.xxxx:MAT_KHAU@aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require
+python migrate_pg.py
+```
+
+## 1b. Lưu tệp trên Backblaze B2 (khuyến nghị)
+Postgres giữ **bảng và ID**. Backblaze B2 giữ **ảnh/video/nhạc**. Ảnh công khai: trình duyệt tải thẳng từ B2.
+
+Bucket mặc định: `b1memories` (private). Trên Render thêm: `B2_KEY_ID`, `B2_APPLICATION_KEY`, `B2_BUCKET=b1memories`. Deploy xong, vào Quản trị > Tệp & dung lượng > **Chuyển tệp Neon → Backblaze**.
 
 ## 2. API (Render)
 1. Đẩy toàn bộ thư mục dự án lên GitHub.
 2. Render > **New > Blueprint** > chọn repo. Render đọc `render.yaml` và tạo MỘT service tên `kyyeu-api`.
-3. Điền các biến Render hỏi: `DATABASE_URL` (chuỗi Neon), `CLASS_ADMIN_PASSWORD` (mật khẩu quản trị), `ALLOWED_ORIGINS` và `WEB_URL` (điền sau bước 3 cũng được, xem dưới).
+3. Điền các biến Render hỏi: `DATABASE_URL` (chuỗi Supabase, có `sslmode=require`), `CLASS_ADMIN_PASSWORD` (mật khẩu quản trị), `ALLOWED_ORIGINS` và `WEB_URL` (điền sau bước 3 cũng được, xem dưới).
 4. Deploy xong, mở địa chỉ `https://kyyeu-api-xxxx.onrender.com`. Bạn sẽ thấy một trang ngắn "Máy chủ API của Kỷ yếu điện tử". Đó là đúng, API không có trang chủ.
 5. Kiểm tra `https://kyyeu-api-xxxx.onrender.com/healthz` trả `{"ok": true}`.
 

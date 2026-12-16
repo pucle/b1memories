@@ -18,5 +18,9 @@ for t, rows in data.items():
         main.q(f"SELECT setval(pg_get_serial_sequence('{t}','id'), COALESCE((SELECT MAX(id) FROM {t}),1))")
     print(f"{t}: {len(rows)} dòng")
 for f in data.get("files", []):
-    main.q("INSERT INTO files(name,data,ctype,secret) VALUES(?,?,?,?) ON CONFLICT DO NOTHING", (f["name"], z.read("files/" + f["name"]), f["ctype"], f.get("secret") or 0))
+    try:
+        raw = z.read("files/" + f["name"])
+    except KeyError:
+        print(f"thiếu files/{f['name']}"); continue
+    main.put_file(f["name"], raw, f["ctype"], f.get("secret") or 0)
 print(f"ảnh/video/nhạc: {len(data.get('files', []))} file. Xong.")

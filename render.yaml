@@ -13,7 +13,13 @@ services:
       - key: PYTHON_VERSION
         value: 3.11.9
       - key: DATABASE_URL
-        sync: false          # chuỗi kết nối Neon (bản pooled, host có "-pooler")
+        sync: false          # chuỗi Postgres Supabase (sslmode=require) — metadata + ID; tệp có thể nằm trên B2
+      - key: B2_KEY_ID
+        sync: false          # Backblaze B2 application key ID
+      - key: B2_APPLICATION_KEY
+        sync: false          # Backblaze B2 application key
+      - key: B2_BUCKET
+        value: b1memories
       - key: CLASS_ADMIN_PASSWORD
         sync: false          # mật khẩu quản trị cho lần chạy đầu tiên
       - key: COOKIE_SECURE

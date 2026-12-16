@@ -6,7 +6,7 @@ Dự án gồm **ba phần tách bạch**, mỗi phần chạy ở một nơi v�
 |---|---|---|---|
 | **Web** (trang chủ, các trang, `/admin/`) | `frontend/` | Firebase Hosting | Giao diện người xem và trang quản trị |
 | **API** (dữ liệu, ảnh, đăng nhập) | `backend/` | Render, service tên `kyyeu-api` | Không có trang chủ; trang `/` của nó chỉ báo "máy chủ API đang chạy" |
-| **Database** | (dịch vụ ngoài) | Neon | Lưu mọi dữ liệu và ảnh |
+| **Database** | (dịch vụ ngoài) | Supabase Postgres (+ Backblaze B2) | Postgres: bảng và ID. B2: ảnh/video/nhạc |
 
 Hai thư mục khác **không dùng khi triển khai**: `experimental/` (bản Next.js thử nghiệm, chưa kiểm thử) và `deploy-alternatives/` (cấu hình phụ).
 
@@ -52,7 +52,9 @@ Mở http://localhost:8000 (web) và http://localhost:8000/admin/ (quản trị)
 ## Biến môi trường của API (backend)
 | Biến | Ý nghĩa |
 |---|---|
-| `DATABASE_URL` | Chuỗi kết nối Neon. Bỏ trống = dùng SQLite trên máy |
+| `DATABASE_URL` | Chuỗi Postgres (Supabase hoặc Neon). Bỏ trống = dùng SQLite trên máy |
+| `B2_KEY_ID` / `B2_APPLICATION_KEY` | Key Backblaze B2. Có thì ảnh/video/nhạc lưu trên B2, không nhét blob vào Postgres |
+| `B2_BUCKET` | Tên bucket B2, mặc định `b1memories` |
 | `CLASS_ADMIN_PASSWORD` | Mật khẩu quản trị cho lần chạy đầu tiên (đổi về sau trong trang quản trị) |
 | `ALLOWED_ORIGINS` | Địa chỉ web được phép gọi API, ví dụ `https://ten-du-an.web.app` |
 | `CROSS_SITE` | `1` khi web và API khác địa chỉ (Firebase + Render) |
@@ -61,4 +63,4 @@ Mở http://localhost:8000 (web) và http://localhost:8000/admin/ (quản trị)
 | `SERVE_WEB` | `1` = backend phục vụ luôn giao diện (chỉ dùng khi chạy thử hoặc chỉ có một máy chủ) |
 
 ## Sao lưu và khôi phục
-Quản trị > Sao lưu tải về file `.zip`. Khôi phục: trong thư mục `backend` chạy `python restore_backup.py class-backup-AAAA-MM-DD.zip` (đặt `DATABASE_URL` nếu khôi phục vào Neon). Chuyển từ SQLite cũ sang Neon: `python migrate_to_neon.py`.
+Quản trị > Sao lưu tải về file `.zip`. Khôi phục: `python restore_backup.py class-backup-….zip` (đặt `DATABASE_URL` đích). Neon → Supabase: `SOURCE_DATABASE_URL` (Neon) + `DATABASE_URL` (Supabase) rồi `python migrate_pg.py`. Tệp sang B2: `python migrate_files_to_b2.py`.

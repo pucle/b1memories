@@ -22,7 +22,7 @@ Trang quản trị nằm ở `/admin/` của **Web** (ví dụ `https://ten-du-a
 
 ## Nhạc, tệp, sao lưu
 - **Nhạc:** thêm bài MP3, M4A hoặc OGG (tối đa 12 MB) có nghe thử. Nhạc không tự phát trên web. Chỉ dùng nhạc được phép.
-- **Tệp & dung lượng:** xem từng tệp lớn bao nhiêu, dọn tệp thừa, tạo ảnh thu nhỏ cho ảnh cũ.
+- **Tệp & dung lượng:** xem từng tệp lớn bao nhiêu, dọn tệp thừa, tạo ảnh thu nhỏ cho ảnh cũ. **Chuyển tệp Neon → Backblaze** để ảnh công khai không còn đi qua hạn mức mạng Neon.
 - **Sao lưu:** tải file `.zip` định kỳ (admin chưa có thùng rác, xóa là mất).
 
 ## Người xem dùng gì

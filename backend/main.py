@@ -4,10 +4,11 @@ from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 from fastapi import FastAPI, Request, HTTPException, UploadFile, File, Form, Depends, Response
-from fastapi.responses import JSONResponse, FileResponse, HTMLResponse
+from fastapi.responses import JSONResponse, FileResponse, HTMLResponse, RedirectResponse
 from starlette.background import BackgroundTask
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+import b2_storage as b2
 
 BASE = Path(__file__).parent
 DATA = Path(os.getenv("DATA_DIR") or BASE); DATA.mkdir(parents=True, exist_ok=True)   # trên Render: /var/data (ổ đĩa bền)
@@ -38,7 +39,7 @@ CREATE TABLE IF NOT EXISTS wiki_proposals(id INTEGER PRIMARY KEY, target_type TE
 CREATE TABLE IF NOT EXISTS wiki_audit_log(id INTEGER PRIMARY KEY, proposal_id INTEGER, actor TEXT, action TEXT, note TEXT DEFAULT '', created REAL);
 """
 
-DATABASE_URL = os.getenv("DATABASE_URL", "")            # chuỗi kết nối Neon; để trống thì dùng SQLite
+DATABASE_URL = os.getenv("DATABASE_URL", "")            # Postgres (Supabase/Neon); để trống thì dùng SQLite
 PG = DATABASE_URL.startswith(("postgres://", "postgresql://"))
 if PG:
     from psycopg.rows import dict_row
@@ -59,12 +60,66 @@ def q(sql, a=(), one=False):
     return (rows[0] if rows else None) if one else rows
 
 CT = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
-def save_file(data, ext, secret=0):   # ảnh lưu trong database nên không phụ thuộc ổ đĩa của máy chủ
+def save_file(data, ext, secret=0):   # tệp: Backblaze B2 nếu đã cấu hình, không thì lưu trong database
     name = uuid.uuid4().hex + ext
-    q("INSERT INTO files(name,data,ctype,secret) VALUES(?,?,?,?)", (name, data, CT[ext], secret)); return name
+    put_file(name, data, CT[ext], secret)
+    return name
+
+def put_file(name, data, ctype, secret=0):
+    if b2.enabled():
+        b2.upload(name, data, ctype, secret)
+        blob, storage = None, "b2"
+    else:
+        blob, storage = data, "db"
+    q("INSERT INTO files(name,data,ctype,secret,size,storage) VALUES(?,?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET data=excluded.data, ctype=excluded.ctype, secret=excluded.secret, size=excluded.size, storage=excluded.storage",
+      (name, blob, ctype, secret, len(data), storage))
+
+def read_file_bytes(name, row=None, range_header=None):
+    row = row or q("SELECT data,ctype,secret,storage FROM files WHERE name=?", (name,), one=True)
+    if not row:
+        return None
+    use_b2 = (row.get("storage") == "b2") or (b2.enabled() and not row.get("data"))
+    if use_b2:
+        status, payload, hdrs = b2.download(name, range_header, secret=row.get("secret"))
+        if status == 404:
+            return None
+        return status, payload, hdrs, row
+    blob = bytes(row["data"]) if row.get("data") is not None else b""
+    if range_header and range_header.startswith("bytes="):
+        a, _, bpart = range_header[6:].partition("-")
+        try:
+            s0 = int(a) if a else max(0, len(blob) - int(bpart)); e0 = min(int(bpart) if (a and bpart) else len(blob) - 1, len(blob) - 1)
+        except ValueError:
+            raise HTTPException(416, "Range không hợp lệ.")
+        if s0 > e0:
+            raise HTTPException(416, "Range không hợp lệ.")
+        return 206, blob[s0:e0 + 1], {"content-range": f"bytes {s0}-{e0}/{len(blob)}"}, row
+    return 200, blob, {}, row
 
 def drop_file(name):
-    if name: q("DELETE FROM files WHERE name=?", (name,)); (UPLOADS / name).unlink(missing_ok=True)
+    if not name:
+        return
+    if b2.enabled():
+        try:
+            b2.delete(name)
+        except Exception:
+            pass
+    q("DELETE FROM files WHERE name=?", (name,)); (UPLOADS / name).unlink(missing_ok=True)
+
+def set_file_secret(name, secret):
+    if not name:
+        return
+    secret = 1 if secret else 0
+    row = q("SELECT secret,storage,ctype FROM files WHERE name=?", (name,), one=True)
+    if not row:
+        return
+    old = 1 if row.get("secret") else 0
+    if old != secret and row.get("storage") == "b2" and b2.enabled():
+        try:
+            b2.rekey(name, old, secret, row.get("ctype") or "application/octet-stream")
+        except Exception:
+            pass
+    q("UPDATE files SET secret=? WHERE name=?", (secret, name))
 
 def hash_pw(p, salt=None):
     salt = salt or secrets.token_bytes(16)
@@ -91,7 +146,8 @@ MIGRATIONS = (("members", "photo TEXT"), ("members", "intro TEXT"), ("members", 
               ("stories", "drive_links TEXT DEFAULT ''"), ("stories", "status TEXT DEFAULT 'approved'"), ("stories", "author_email TEXT DEFAULT ''"), ("stories", "reject_reason TEXT DEFAULT ''"),
               ("chapters", "drive_links TEXT DEFAULT ''"), ("chapters", "cover TEXT DEFAULT ''"),
               ("members", "drive_links TEXT DEFAULT ''"),
-              ("tracks", "drive_links TEXT DEFAULT ''"))
+              ("tracks", "drive_links TEXT DEFAULT ''"),
+              ("files", "size INTEGER DEFAULT 0"), ("files", "storage TEXT DEFAULT 'db'"))
 
 def init_schema():
     if PG:
@@ -109,6 +165,8 @@ def init_schema():
 async def lifespan(app):
     if PG: pool.open(wait=True, timeout=45)   # Neon có thể cần vài giây để "đánh thức"
     init_schema()
+    if b2.enabled():
+        b2.ensure_cors()
     if not q("SELECT 1 FROM users"):
         pw = os.getenv("CLASS_ADMIN_PASSWORD") or secrets.token_urlsafe(12)
         q("INSERT INTO users(username,pw) VALUES(?,?)", ("admin", hash_pw(pw)))
@@ -132,8 +190,8 @@ async def guard(request: Request, call_next):
     r = await call_next(request)
     r.headers.update({
         "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com https://img.youtube.com https://drive.google.com; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
-                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self' https://accounts.google.com/gsi/client https://www.youtube.com https://s.ytimg.com; frame-src https://accounts.google.com/gsi/ https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com; connect-src 'self' https://accounts.google.com/gsi/ https://kyyeu-api-gtui.onrender.com; media-src 'self' blob: https:; base-uri 'none'; frame-ancestors 'none'"})
+        "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob: https://*.googleusercontent.com https://i.ytimg.com https://img.youtube.com https://drive.google.com https://*.backblazeb2.com; style-src 'self' https://fonts.googleapis.com https://accounts.google.com/gsi/style; "
+                                   "font-src 'self' https://fonts.gstatic.com; script-src 'self' https://accounts.google.com/gsi/client https://www.youtube.com https://s.ytimg.com; frame-src https://accounts.google.com/gsi/ https://www.youtube.com https://www.youtube-nocookie.com https://drive.google.com; connect-src 'self' https://accounts.google.com/gsi/ https://kyyeu-api-gtui.onrender.com https://*.backblazeb2.com; media-src 'self' blob: https:; base-uri 'none'; frame-ancestors 'none'"})
     return r
 
 def _admin_token(request):   # Authorization: Bearer ... (dùng được khi web và backend ở hai địa chỉ khác nhau) hoặc cookie
@@ -619,7 +677,7 @@ def edit_memory(i: int, b: dict, _=Depends(admin)):
         sets.append("secret=?"); vals.append(1 if b["secret"] else 0)
         m = q("SELECT file,video,thumb FROM memories WHERE id=?", (i,), one=True)
         for nm in (m or {}).values():
-            if nm: q("UPDATE files SET secret=? WHERE name=?", (1 if b["secret"] else 0, nm))
+            if nm: set_file_secret(nm, 1 if b["secret"] else 0)
     if b.get("ord") not in (None, ""): sets.append("ord=?"); vals.append(max(0, int(b["ord"])))
     if b.get("year"): sets.append("year=?"); vals.append(int(b["year"]))
     if "chapter_id" in b: sets.append("chapter_id=?"); vals.append(int(b["chapter_id"] or 0) or None)
@@ -712,11 +770,11 @@ def export_backup(_=Depends(admin)):   # bản sao lưu đầy đủ: dữ liệ
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=".zip"); tmp.close()
     with zipfile.ZipFile(tmp.name, "w", zipfile.ZIP_DEFLATED) as z:
         data = {t: q(f"SELECT * FROM {t}") for t in BACKUP_TABLES}
-        data["files"] = q("SELECT name,ctype,secret FROM files")
+        data["files"] = q("SELECT name,ctype,secret,storage FROM files")
         z.writestr("data.json", json.dumps(data, ensure_ascii=False, indent=1, default=str))
         for f in data["files"]:
-            r = q("SELECT data FROM files WHERE name=?", (f["name"],), one=True)
-            if r: z.writestr("files/" + f["name"], bytes(r["data"]))
+            got = read_file_bytes(f["name"])
+            if got: z.writestr("files/" + f["name"], got[1])
     return FileResponse(tmp.name, filename=f"class-backup-{date.today().isoformat()}.zip", media_type="application/zip", background=BackgroundTask(os.unlink, tmp.name))
 
 @app.post("/api/memories/{i}/thumb")
@@ -808,7 +866,10 @@ def admin_stats(_=Depends(admin)):
             "tracks": _cnt("SELECT COUNT(*) AS n FROM tracks"), "capsules": _cnt("SELECT COUNT(*) AS n FROM capsules"),
             "guest": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=1"), "guest_pending": _cnt("SELECT COUNT(*) AS n FROM guestbook WHERE approved=0"),
             "subs": _cnt("SELECT COUNT(*) AS n FROM submissions WHERE status='pending'"), "files": _cnt("SELECT COUNT(*) AS n FROM files"),
-            "bytes": int(_cnt("SELECT COALESCE(SUM(length(data)),0) AS n FROM files")), "has_code": bool(code and code["v"]), "google_client_id": _google_client_id(), "has_youtube_key": bool(_yt_api_key()), "db": "postgres" if PG else "sqlite"}
+            "bytes": int(_cnt("SELECT COALESCE(SUM(COALESCE(NULLIF(size,0), length(data), 0)),0) AS n FROM files")),
+            "neon_files": _cnt("SELECT COUNT(*) AS n FROM files WHERE COALESCE(storage,'db')<>'b2' OR data IS NOT NULL"),
+            "has_code": bool(code and code["v"]), "google_client_id": _google_client_id(), "has_youtube_key": bool(_yt_api_key()),
+            "db": "postgres" if PG else "sqlite", "file_store": "b2" if b2.enabled() else "db"}
 
 def _refs():
     r = {}
@@ -820,22 +881,46 @@ def _refs():
 
 @app.get("/api/admin/files")
 def admin_files(_=Depends(admin)):   # quản trị tệp: mọi ảnh/video/nhạc đang lưu, dung lượng, nơi dùng, tệp mồ côi
-    refs = _refs(); rows = q("SELECT name,ctype,secret,length(data) AS size FROM files ORDER BY size DESC")
+    refs = _refs(); rows = q("SELECT name,ctype,secret,storage, COALESCE(NULLIF(size,0), length(data), 0) AS size FROM files ORDER BY size DESC")
     for r in rows: r["size"] = int(r["size"] or 0); r["used"] = refs.get(r["name"], []); r["orphan"] = not r["used"]
-    return {"files": rows, "total": sum(r["size"] for r in rows)}
+    neon_n = _cnt("SELECT COUNT(*) AS n FROM files WHERE COALESCE(storage,'db')<>'b2' OR data IS NOT NULL")
+    return {"files": rows, "total": sum(r["size"] for r in rows), "neon_files": neon_n, "b2": b2.enabled()}
 
 @app.post("/api/admin/files/clean")
 def clean_files(_=Depends(admin)):
     refs, n = _refs(), 0
     for r in q("SELECT name FROM files"):
-        if r["name"] not in refs: q("DELETE FROM files WHERE name=?", (r["name"],)); n += 1
+        if r["name"] not in refs: drop_file(r["name"]); n += 1
     return {"ok": True, "deleted": n}
 
 @app.delete("/api/admin/files/{name}")
 def delete_file(name: str, _=Depends(admin)):
     if not re.fullmatch(r"[0-9a-f]{32}\.[a-z0-9]{2,5}", name): raise HTTPException(400, "Tên tệp không hợp lệ.")
     if name in _refs(): raise HTTPException(400, "Tệp đang được dùng, hãy xóa nội dung dùng nó trước.")
-    q("DELETE FROM files WHERE name=?", (name,)); return {"ok": True}
+    drop_file(name); return {"ok": True}
+
+@app.post("/api/admin/files/to-b2")
+def migrate_files_to_b2(limit: int = 20, _=Depends(admin)):
+    """Chuyển blob còn trong Neon sang B2; trình duyệt sau đó tải thẳng từ Backblaze."""
+    if not b2.enabled():
+        raise HTTPException(400, "Chưa đặt B2_KEY_ID / B2_APPLICATION_KEY trên máy chủ.")
+    limit = max(1, min(int(limit or 20), 40))
+    pending = q("SELECT name,ctype,secret FROM files WHERE COALESCE(storage,'db')<>'b2' OR data IS NOT NULL LIMIT ?", (limit,))
+    moved, errors = [], []
+    for row in pending:
+        blob_row = q("SELECT data FROM files WHERE name=?", (row["name"],), one=True)
+        blob = bytes(blob_row["data"]) if blob_row and blob_row.get("data") is not None else b""
+        if not blob:
+            q("UPDATE files SET storage='b2', data=NULL WHERE name=?", (row["name"],))
+            continue
+        try:
+            b2.upload(row["name"], blob, row.get("ctype") or "application/octet-stream", row.get("secret") or 0)
+            q("UPDATE files SET data=NULL, size=?, storage='b2' WHERE name=?", (len(blob), row["name"]))
+            moved.append(row["name"])
+        except Exception as e:
+            errors.append({"name": row["name"], "error": str(e)[:200]})
+    left = _cnt("SELECT COUNT(*) AS n FROM files WHERE COALESCE(storage,'db')<>'b2' OR data IS NOT NULL")
+    return {"ok": True, "moved": len(moved), "left": left, "errors": errors}
 
 class Bulk(BaseModel):
     ids: list[int]; action: str; value: str = ""
@@ -859,7 +944,7 @@ def bulk_memories(b: Bulk, _=Depends(admin)):   # thao tác hàng loạt cho nhi
         s = 1 if a == "secret" else 0
         for m in rows:
             for k in ("file", "video", "thumb"):
-                if m.get(k): q("UPDATE files SET secret=? WHERE name=?", (s, m[k]))
+                if m.get(k): set_file_secret(m[k], s)
         if s == 1:
             pub_slots = [k for k, v in _slots_map().items() if v.get("allow_public", True)]
             if pub_slots:
@@ -1405,8 +1490,8 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
     )
 
     if s["kind"] == "music":
-        if s.get("audio"): q("UPDATE files SET secret=0 WHERE name=?", (s["audio"],))
-        if s.get("thumb"): q("UPDATE files SET secret=0 WHERE name=?", (s["thumb"],))
+        if s.get("audio"): set_file_secret(s["audio"], 0)
+        if s.get("thumb"): set_file_secret(s["thumb"], 0)
         in_pl = 1 if b.get("in_playlist", True) else 0
         pl_name = str(b.get("playlist_name") or "Nhạc của lớp").strip()[:60] or "Nhạc của lớp"
         q("INSERT INTO tracks(title,artist,audio,cover,link,source_type,external_id,thumb_url,duration,in_playlist,playlist_name,submitted_by,drive_links) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
@@ -1415,7 +1500,7 @@ async def approve_sub(i: int, request: Request, _=Depends(admin)):
            s.get("external_id") or "", s.get("thumb_url") or "", float(s.get("duration") or 0.0), in_pl, pl_name, s["name"], dl_combined))
     elif s["kind"] in ("photo", "video"):
         for nm in (s.get("file"), s.get("thumb"), s.get("video")):
-            if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
+            if nm: set_file_secret(nm, 0)
         st_type = s.get("source_type") or "upload"
         file_ref = s.get("file") or s.get("thumb_url") or s.get("storage_url") or ""
         if s["kind"] == "photo" and st_type == "drive" and s.get("thumb_url"):
@@ -1565,15 +1650,15 @@ async def bulk_submissions(b: SubBulkIn, _=Depends(admin)):
                 f"{s.get('caption') or ''} {s.get('text') or ''}",
             )
             if s["kind"] == "music":
-                if s.get("audio"): q("UPDATE files SET secret=0 WHERE name=?", (s["audio"],))
-                if s.get("thumb"): q("UPDATE files SET secret=0 WHERE name=?", (s["thumb"],))
+                if s.get("audio"): set_file_secret(s["audio"], 0)
+                if s.get("thumb"): set_file_secret(s["thumb"], 0)
                 q("INSERT INTO tracks(title,artist,audio,cover,link,source_type,external_id,thumb_url,duration,in_playlist,playlist_name,submitted_by,drive_links) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)",
                   (s.get("title") or ("Bài hát từ " + s["name"]), s.get("artist") or s["name"], s.get("audio") or None, s.get("thumb") or None,
                    s.get("storage_url") or "", s.get("source_type") or ("upload" if s.get("audio") else "external"),
                    s.get("external_id") or "", s.get("thumb_url") or "", float(s.get("duration") or 0.0), 1 if b.in_playlist else 0, "Nhạc của lớp", s["name"], dl_combined))
             elif s["kind"] in ("photo", "video"):
                 for nm in (s.get("file"), s.get("thumb"), s.get("video")):
-                    if nm: q("UPDATE files SET secret=0 WHERE name=?", (nm,))
+                    if nm: set_file_secret(nm, 0)
                 st_type = s.get("source_type") or "upload"
                 file_ref = s.get("file") or s.get("thumb_url") or s.get("storage_url") or ""
                 if s["kind"] == "photo" and st_type == "drive" and s.get("thumb_url"): file_ref = s["thumb_url"]
@@ -1825,7 +1910,7 @@ def _wiki_publish(prop, override_payload=None, actor="admin"):
         role = payload.get("role") if payload.get("role") in ("student", "teacher") else "student"
         photo = str(payload.get("photo") or "").strip()[:120]
         if photo:
-            q("UPDATE files SET secret=0 WHERE name=?", (photo,))
+            set_file_secret(photo, 0)
         if act == "edit" and tid and q("SELECT 1 FROM members WHERE id=?", (tid,), one=True):
             if photo:
                 q("UPDATE members SET name=?, nick=?, quote=?, intro=?, fun=?, role=?, drive_links=?, photo=? WHERE id=?", (nm, nick, quote, intro, fun, role, dl, photo, tid))
@@ -2122,23 +2207,41 @@ def healthz(): return {"ok": True}
 
 @app.get("/uploads/{name}")
 def get_upload(name: str, request: Request):
-    r = q("SELECT data,ctype,secret FROM files WHERE name=?", (name,), one=True)
+    r = q("SELECT ctype,secret,storage FROM files WHERE name=?", (name,), one=True)
     if r and r.get("secret") and not is_member(request):
         u = _google_user(request)
         own = u and q("SELECT 1 FROM submissions WHERE uploader_email=? AND (file=? OR thumb=? OR video=? OR audio=?)", (u["email"], name, name, name, name), one=True)
         if not own:
             raise HTTPException(404, "Không tìm thấy tệp.")
     if r:
-        data, hd = bytes(r["data"]), {"Cache-Control": "private, max-age=3600" if r.get("secret") else "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"}
+        on_b2 = r.get("storage") == "b2"
+        if on_b2 and b2.enabled() and not r.get("secret"):
+            return RedirectResponse(b2.public_url(name), status_code=302)
+        hd = {"Cache-Control": "private, max-age=3600" if r.get("secret") else "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"}
+        if on_b2:
+            row = dict(r); row["data"] = None
+            rg = request.headers.get("range", "")
+            got = read_file_bytes(name, row, rg if rg.startswith("bytes=") else None)
+            if not got:
+                raise HTTPException(404, "Không tìm thấy ảnh.")
+            status, data, hdrs, meta = got
+            if status == 206:
+                if hdrs.get("content-range"):
+                    hd["Content-Range"] = hdrs["content-range"]
+                return Response(data, 206, headers=hd, media_type=meta["ctype"])
+            return Response(data, media_type=meta["ctype"], headers=hd)
+        full = q("SELECT data,ctype,secret,storage FROM files WHERE name=?", (name,), one=True)
+        hd = {"Cache-Control": "private, max-age=3600" if r.get("secret") else "public, max-age=31536000, immutable", "Accept-Ranges": "bytes"}
         rg = request.headers.get("range", "")
-        if rg.startswith("bytes="):                      # Safari cần Range để phát nhạc
-            a, _, b = rg[6:].partition("-")
-            try: s0 = int(a) if a else max(0, len(data) - int(b)); e0 = min(int(b) if (a and b) else len(data) - 1, len(data) - 1)
-            except ValueError: raise HTTPException(416, "Range không hợp lệ.")
-            if s0 > e0: raise HTTPException(416, "Range không hợp lệ.")
-            hd["Content-Range"] = f"bytes {s0}-{e0}/{len(data)}"
-            return Response(data[s0:e0 + 1], 206, headers=hd, media_type=r["ctype"])
-        return Response(data, media_type=r["ctype"], headers=hd)
+        got = read_file_bytes(name, full, rg if rg.startswith("bytes=") else None)
+        if not got:
+            raise HTTPException(404, "Không tìm thấy ảnh.")
+        status, data, hdrs, row = got
+        if status == 206:
+            if hdrs.get("content-range"):
+                hd["Content-Range"] = hdrs["content-range"]
+            return Response(data, 206, headers=hd, media_type=row["ctype"])
+        return Response(data, media_type=row["ctype"], headers=hd)
     f = UPLOADS / Path(name).name            # ảnh cũ từ bản chạy bằng ổ đĩa
     if f.is_file(): return FileResponse(f)
     raise HTTPException(404, "Không tìm thấy ảnh.")
