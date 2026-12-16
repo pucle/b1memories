@@ -46,8 +46,8 @@ Bucket mặc định: `b1memories` (private). Trên Render thêm: `B2_KEY_ID`, `
 |---|---|
 | Web hiện nội dung mẫu "DEMO", admin báo lỗi mạng | `frontend/config.js` chưa trỏ tới địa chỉ API, hoặc `ALLOWED_ORIGINS` chưa khớp địa chỉ web |
 | Mở địa chỉ Render thấy "Máy chủ API" thay vì trang chủ | Đúng thiết kế. Trang chủ nằm ở địa chỉ Firebase |
-| Lần đầu mở sau lúc vắng khách rất chậm | Gói Free của Render và Neon tự ngủ, vài giây đầu sẽ chậm |
-| Đăng nhập admin sai dù đúng mật khẩu | `CLASS_ADMIN_PASSWORD` chỉ có tác dụng ở lần chạy đầu tiên. Quên mật khẩu: trong Neon SQL Editor chạy `DELETE FROM users;` rồi khởi động lại service để tạo lại admin |
+| Lần đầu mở sau lúc vắng khách rất chậm | Gói Free của Render có thể tự ngủ, vài giây đầu sẽ chậm |
+| Đăng nhập admin sai dù đúng mật khẩu | Mật khẩu đang dùng được lưu trong bảng `users`; `CLASS_ADMIN_PASSWORD` chỉ tạo mật khẩu khi bảng chưa có admin. Sau khi chuyển sang Supabase, kiểm tra Render đang dùng đúng `DATABASE_URL` và mật khẩu `CLASS_ADMIN_PASSWORD` đã nhập có trùng với mật khẩu ban đầu trên database. Nếu cần đặt lại, dùng SQL Editor của **Supabase**: `DELETE FROM users;` rồi khởi động lại service để tạo admin mới từ `CLASS_ADMIN_PASSWORD`. Thao tác này xóa các phiên đăng nhập hiện có. |
 | Ảnh xem trước khi chia sẻ link lên Facebook chỉ là thẻ chung | Trang tĩnh trên Firebase không chèn được ảnh theo từng trang. Muốn có, chạy một máy chủ duy nhất với `SERVE_WEB=1` (xem `deploy-alternatives/`) |
 
 ## Chỉ có một máy chủ (không dùng Firebase)
