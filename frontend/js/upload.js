@@ -215,7 +215,7 @@ function renderQueue(){
         if(item.preset===val)o.selected=true;
         sel.append(o);
       });
-      sel.addEventListener('change',()=>{item.preset=sel.value;item.workingFile=null;item.compressedSize=0;renderQueue()});
+      sel.addEventListener('change',()=>{item.preset=sel.value;item.workingFile=null;item.compressedSize=0;item.uploadId='';item.offset=0;renderQueue()});
       controls.append(sel);
     }
 
@@ -325,9 +325,10 @@ async function addFiles(fileList) {
       duration: 0,
       width: 0,
       height: 0,
-      preset: isVid && f.size > 18 * 1024 * 1024
-        ? 'balanced'
-        : 'original',
+      // Keep the source video intact by default. Browser MediaRecorder can
+      // produce a playable audio stream with a missing/blank video track on
+      // some device/codec combinations.
+      preset: 'original',
       caption: '',
       status: 'ready',
       statusText: isVid
@@ -431,12 +432,15 @@ async function uploadItemChunked(item){
 
   if(item.kind==='video'&&item.preset!=='original'&&!item.workingFile){
     item.status='compressing';item.pct=0;renderQueue();
-    const res=await vt.compressVideo(item.file,item.preset,p=>{item.pct=p;renderQueue()});
-    sendFile=res.file;
-    item.workingFile=sendFile;
-    if(res.compressed)item.compressedSize=res.after;
-    else if(res.reason)item.statusText=res.reason;
+    const {compressVideo}=await import('/js/video-compress.js');
+    const res=await compressVideo(item.file,item.preset,p=>{
+      if(p!==item.pct){item.pct=p;renderQueue()}
+    });
+    sendFile=item.workingFile=res.file;
+    item.compressedSize=res.compressed?res.after:0;
+    item.note=res.reason||'';
   }
+  item.statusText='Đã lưu vào kho thành công'+(item.note?' ('+item.note+')':'');
 
   item.status='uploading';
   item.bytesTotal=sendFile.size;

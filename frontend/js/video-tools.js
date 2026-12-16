@@ -36,20 +36,22 @@ function probeVideo(file){
   return new Promise((resolve,reject)=>{
     const url=URL.createObjectURL(file);
     const v=document.createElement('video');
-    v.preload='metadata';v.muted=true;v.playsInline=true;
-    let settled=false;
+    v.preload='auto';v.muted=true;v.playsInline=true;
+    let settled=false,timer=0;
     const done=(err,res)=>{
       if(settled)return;settled=true;
+      clearTimeout(timer);
       URL.revokeObjectURL(url);
       if(err)reject(err);else resolve(res);
     };
+    // Tránh treo hàng đợi nếu trình duyệt không bao giờ phát sự kiện
+    timer=setTimeout(()=>done(new Error('Đọc video quá lâu.')),15000);
     v.onerror=()=>done(new Error('Không đọc được định dạng video này trên trình duyệt.'));
     v.onloadedmetadata=()=>{
       const dur=isFinite(v.duration)?v.duration:0;
       const w=v.videoWidth||0,h=v.videoHeight||0;
       const seekTo=dur>0.4?Math.min(1.0,dur*0.15):0;
       const grab=()=>{
-        let thumbBlob=null,thumbUrl='';
         try{
           if(w&&h){
             const max=640;
@@ -61,9 +63,7 @@ function probeVideo(file){
             const c=document.createElement('canvas');c.width=tw;c.height=th;
             c.getContext('2d').drawImage(v,0,0,tw,th);
             c.toBlob(b=>{
-              thumbBlob=b;
-              if(b)thumbUrl=URL.createObjectURL(b);
-              done(null,{duration:dur,width:w,height:h,thumbBlob,thumbUrl});
+              done(null,{duration:dur,width:w,height:h,thumbBlob:b,thumbUrl:b?URL.createObjectURL(b):''});
             },'image/jpeg',0.84);
             return;
           }
@@ -81,79 +81,21 @@ function probeVideo(file){
   });
 }
 
-function pickRecorderMime(){
-  if(typeof MediaRecorder==='undefined')return '';
-  const cands=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'];
-  return cands.find(m=>MediaRecorder.isTypeSupported(m))||'';
-}
-
-// Nén video trên trình duyệt (lazy-invoked, giữ tỷ lệ khung hình, giữ âm thanh, fallback về file gốc nếu không hỗ trợ)
+// Nén bằng /js/video-compress.js (MP4 H.264 + AAC; không chắc chắn tốt thì giữ bản gốc)
 async function compressVideo(file,presetKey,onProgress){
-  const p=PRESETS[presetKey]||PRESETS.original;
-  if(!p.maxH)return {file,compressed:false,before:file.size,after:file.size};
-  const mime=pickRecorderMime();
-  if(!mime||typeof HTMLCanvasElement.prototype.captureStream!=='function'){
-    return {file,compressed:false,before:file.size,after:file.size,reason:'Trình duyệt không hỗ trợ nén video — sẽ giữ bản gốc.'};
+  const keep=reason=>({file,compressed:false,before:file.size,after:file.size,reason});
+  if(!PRESETS[presetKey]||!PRESETS[presetKey].maxH)return keep();
+  try{
+    const mod=await import('/js/video-compress.js');
+    let last=-1;
+    const res=await mod.compressVideo(file,presetKey,pct=>{
+      if(pct!==last&&onProgress){last=pct;onProgress(pct)}
+    });
+    return {...res,before:file.size};
+  }catch(e){
+    console.error('[B1VideoTools]',e);
+    return keep('Không tải được bộ nén, giữ bản gốc');
   }
-  return new Promise(resolve=>{
-    const url=URL.createObjectURL(file);
-    const v=document.createElement('video');
-    v.src=url;v.muted=true;v.playsInline=true;v.crossOrigin='anonymous';
-    const fail=reason=>{
-      URL.revokeObjectURL(url);
-      resolve({file,compressed:false,before:file.size,after:file.size,reason});
-    };
-    v.onerror=()=>fail('Không thể giải mã định dạng video này để nén — sẽ tải bản gốc.');
-    v.onloadedmetadata=()=>{
-      const dur=isFinite(v.duration)&&v.duration>0?v.duration:0;
-      const vw=v.videoWidth,vh=v.videoHeight;
-      if(!vw||!vh||!dur){fail('Không đọc được thông số video.');return}
-      const scale=vh>p.maxH?(p.maxH/vh):1;
-      const cw=Math.max(2,Math.round((vw*scale)/2)*2);
-      const ch=Math.max(2,Math.round((vh*scale)/2)*2);
-      const c=document.createElement('canvas');c.width=cw;c.height=ch;
-      const ctx=c.getContext('2d');
-      const stream=c.captureStream(30);
-      try{
-        if(typeof v.captureStream==='function'){
-          const vs=v.captureStream();
-          vs.getAudioTracks().forEach(t=>stream.addTrack(t));
-        }
-      }catch(e){}
-      const chunks=[];
-      let rec;
-      try{
-        rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:p.vBps,audioBitsPerSecond:p.aBps});
-      }catch(e){fail('Không khởi tạo được bộ nén video.');return}
-      rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
-      rec.onstop=()=>{
-        URL.revokeObjectURL(url);
-        const ext=mime.includes('mp4')?'.mp4':'.webm';
-        const outBlob=new Blob(chunks,{type:mime.split(';')[0]});
-        if(!outBlob.size||outBlob.size>=file.size){
-          resolve({file,compressed:false,before:file.size,after:file.size,reason:'Bản gốc đã tối ưu sẵn — giữ nguyên bản gốc.'});
-          return;
-        }
-        const base=file.name.replace(/\.[^.]+$/,'');
-        const outFile=new File([outBlob],base+'-'+presetKey+ext,{type:outBlob.type});
-        resolve({file:outFile,compressed:true,before:file.size,after:outFile.size,width:cw,height:ch});
-      };
-      let raf=0;
-      const draw=()=>{
-        if(v.paused||v.ended)return;
-        ctx.drawImage(v,0,0,cw,ch);
-        if(onProgress&&dur)onProgress(Math.min(99,Math.round((v.currentTime/dur)*100)));
-        raf=requestAnimationFrame(draw);
-      };
-      v.onended=()=>{
-        cancelAnimationFrame(raf);
-        if(onProgress)onProgress(100);
-        if(rec.state!=='inactive')rec.stop();
-      };
-      rec.start(250);
-      v.play().then(draw).catch(()=>fail('Trình duyệt chặn phát nén — sẽ tải bản gốc.'));
-    };
-  });
 }
 
 window.B1VideoTools={PRESETS,fmtDur,fmtBytes,sha256File,probeVideo,compressVideo};
