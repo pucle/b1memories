@@ -9,7 +9,25 @@ const fmtVidDur=sec=>{const s=Math.max(0,Math.round(Number(sec)||0));return s?(M
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const h=(t,p={},...k)=>{const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a in e)e[a]=v;else e.setAttribute(a,v)}e.append(...k);return e};
 const safeUrl=u=>{const s=String(u||'').trim();if(!s)return '';if(s.startsWith('/')&&!s.startsWith('//'))return s;try{const p=new URL(s,location.origin);return(p.protocol==='http:'||p.protocol==='https:')?p.href:''}catch(e){return ''}};
-const DATA={},getData=k=>DATA[k]||(DATA[k]=safe('/'+k,[])),tagList=p=>(p.tags||'').split(',').filter(Boolean).map(Number);
+const DATA={},MEM_CACHE_KEY='b1-public-memories-v1',MEM_CACHE_TTL=5*60*1000;
+function savePublicMemories(rows){try{localStorage.setItem(MEM_CACHE_KEY,JSON.stringify({ts:Date.now(),data:rows.filter(p=>!p.secret)}))}catch(e){}}
+function getData(k){
+  if(DATA[k])return DATA[k];
+  if(k!=='memories'||memTok())return(DATA[k]=safe('/'+k,[]));
+  let cached=null;try{cached=JSON.parse(localStorage.getItem(MEM_CACHE_KEY)||'null')}catch(e){}
+  if(cached&&Array.isArray(cached.data)){
+    DATA[k]=Promise.resolve(cached.data);
+    if(Date.now()-(Number(cached.ts)||0)>MEM_CACHE_TTL){
+      fetch(API+'/api/memories',{credentials:CRED}).then(r=>r.ok?r.json():null).then(rows=>{
+        if(Array.isArray(rows)){savePublicMemories(rows);DATA[k]=Promise.resolve(rows)}
+      }).catch(()=>{});
+    }
+    return DATA[k];
+  }
+  DATA[k]=safe('/memories',[]).then(rows=>{if(Array.isArray(rows))savePublicMemories(rows);return rows});
+  return DATA[k];
+}
+const tagList=p=>(p.tags||'').split(',').filter(Boolean).map(Number);
 const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const safe=(p,d)=>fetch(API+'/api'+p,{credentials:CRED,headers:memHdr()}).then(r=>r.ok?r.json():d).catch(()=>d);
 const norm=s=>String(s==null?'':s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').toLowerCase();
@@ -993,7 +1011,8 @@ const PAGES={
     // Dựng băng phim 35mm tự động từ toàn bộ ảnh thật hiện có (tự nhận ảnh mới)
     const tk=$('#film-ticker-track');
     if(tk&&ph.length){
-      const thumbs=[...ph,...ph].map(p=>h('span',{className:'film-thumb'},h('img',{src:up(p.thumb||p.file,p),width:118,height:74,alt:'',decoding:'async'})));
+      const tickerPhotos=ph.filter(p=>!p.video&&(p.thumb||p.file)).slice(0,16);
+      const thumbs=[...tickerPhotos,...tickerPhotos].map(p=>h('span',{className:'film-thumb'},h('img',{src:up(p.thumb||p.file,p),width:118,height:74,alt:'',loading:'lazy',decoding:'async'})));
       tk.replaceChildren(...thumbs);
     }
     const hasVid=ph.some(p=>!!p.video);
