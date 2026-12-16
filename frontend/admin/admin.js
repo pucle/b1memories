@@ -174,8 +174,32 @@ async function Content(root){
   const date=t=>fmtDateVN(t);
 
   const Subs=()=>{
-    const sel=new Set();
+    const sel=new Set();let queueRunning=false;
     const wrap=h('div'),bulkBox=h('div'),listBox=h('div');
+    const queueSubs=async(action,ids,label)=>{
+      if(queueRunning||!ids.length)return;
+      queueRunning=true;
+      const total=ids.length,progress=h('p',{class:'mute',role:'status'});
+      bulkBox.append(progress);[...$$('button',bulkBox),...$$('button',listBox)].forEach(b=>b.disabled=true);
+      let done=0,failed=false;
+      try{
+        for(const id of ids){
+          progress.textContent='Đang xử lý '+(done+1)+' / '+total+' · mục #'+id+'…';
+          await api('/admin/submissions/bulk',{json:{action,ids:[id]}});
+          done++;
+        }
+        toast(label+' '+done+' mục');
+      }catch(e){
+        failed=true;
+        progress.textContent='Đã xác nhận '+done+' / '+total+' mục; dừng ở #'+ids[done]+'. Tải lại danh sách để kiểm tra trạng thái. ';
+        progress.append(h('button',{class:'btn sm',type:'button',onclick:()=>route()},'Tải lại danh sách'));
+        toast('Hàng đợi đã dừng ở mục #'+ids[done]+'. Kiểm tra trạng thái mục này trước khi chạy lại.',1);
+      }finally{
+        queueRunning=false;
+        if(!failed)await route();
+        else [...$$('button',bulkBox),...$$('button',listBox)].forEach(b=>b.disabled=false);
+      }
+    };
     const previewSub=s=>{
       const isVid=s.kind==='video',isMus=s.kind==='music';
       const isYt=s.source_type==='youtube'&&s.external_id;
@@ -227,10 +251,10 @@ async function Content(root){
       bulkBox.replaceChildren(h('div',{class:'toolbar'},
         h('button',{class:'btn sm',type:'button',onclick:()=>{subs.forEach(x=>sel.add(x.id));drawSubs()}},'Chọn tất cả ('+subs.length+')'),
         sel.size?h('button',{class:'btn sm',type:'button',onclick:()=>{sel.clear();drawSubs()}},'Bỏ chọn'):null,
-        sel.size?h('button',{class:'btn pri sm',type:'button',onclick:()=>act(()=>api('/admin/submissions/bulk',{json:{action:'approve_selected',ids:[...sel]}}),'Đã duyệt '+sel.size+' mục')},'Duyệt đã chọn ('+sel.size+')'):null,
-        h('button',{class:'btn pri sm',type:'button',onclick:async()=>{if(await confirmBox('Duyệt tất cả '+subs.length+' đóng góp đang chờ?','Duyệt tất cả'))act(()=>api('/admin/submissions/bulk',{json:{action:'approve_all_pending'}}),'Đã duyệt tất cả đang chờ')}},'Duyệt tất cả đang chờ'),
-        sel.size?h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Từ chối '+sel.size+' mục đã chọn?','Từ chối'))act(()=>api('/admin/submissions/bulk',{json:{action:'reject_selected',ids:[...sel]}}),'Đã từ chối '+sel.size+' mục')}},'Từ chối chọn'):null,
-        sel.size?h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa vĩnh viễn '+sel.size+' mục đã chọn?'))act(()=>api('/admin/submissions/bulk',{json:{action:'delete_selected',ids:[...sel]}}),'Đã xóa '+sel.size+' mục')}},'Xóa chọn'):null
+        sel.size?h('button',{class:'btn pri sm',type:'button',onclick:()=>queueSubs('approve_selected',[...sel],'Đã duyệt')},'Duyệt đã chọn lần lượt ('+sel.size+')'):null,
+        h('button',{class:'btn pri sm',type:'button',onclick:async()=>{if(await confirmBox('Duyệt lần lượt tất cả '+subs.length+' đóng góp đang chờ?','Duyệt tất cả'))queueSubs('approve_selected',subs.map(x=>x.id),'Đã duyệt')}},'Duyệt tất cả lần lượt'),
+        sel.size?h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Từ chối lần lượt '+sel.size+' mục đã chọn?','Từ chối'))queueSubs('reject_selected',[...sel],'Đã từ chối')}},'Từ chối lần lượt'):null,
+        sel.size?h('button',{class:'btn danger sm',type:'button',onclick:async()=>{if(await confirmBox('Xóa vĩnh viễn lần lượt '+sel.size+' mục đã chọn?'))queueSubs('delete_selected',[...sel],'Đã xóa')}},'Xóa lần lượt'):null
       ));
       listBox.replaceChildren(...subs.map(s=>{
         const props=Array.isArray(s.proposed_placements)?s.proposed_placements:[];

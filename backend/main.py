@@ -170,7 +170,7 @@ async def lifespan(app):
     if not q("SELECT 1 FROM users"):
         pw = os.getenv("CLASS_ADMIN_PASSWORD") or secrets.token_urlsafe(12)
         q("INSERT INTO users(username,pw) VALUES(?,?)", ("admin", hash_pw(pw)))
-        print(f"\n>>> Tài khoản quản trị: admin / {pw}  (chỉ hiện một lần)\n")
+        print("\n>>> Đã khởi tạo tài khoản quản trị.\n")
     yield
     if PG: pool.close()
 
@@ -1622,10 +1622,12 @@ async def roll_submit_photo(
     row = q("SELECT MAX(id) AS id FROM submissions", one=True)
     return {"ok": True, "id": row["id"] if row else None, "status": "pending", "created": now}
 
-# --- Duyệt hàng loạt Submissions (duyệt chọn / duyệt tất cả đang chờ / từ chối / xóa) ---
+# --- Xử lý submissions theo từng mục; giao diện tuần tự hóa các thao tác nhiều mục ---
 class SubBulkIn(BaseModel):
-    action: str = Field(..., pattern="^(approve_selected|approve_all_pending|reject_selected|delete_selected)$")
-    ids: list[int] = Field(default_factory=list, max_length=500)
+    action: str = Field(..., pattern="^(approve_selected|reject_selected|delete_selected)$")
+    # Bulk UI sends one item per request so slow storage work cannot monopolize
+    # the service in a long, multi-file request.
+    ids: list[int] = Field(..., min_length=1, max_length=1)
     reason: str = Field("", max_length=200)
     chapter_id: int = 0
     category: str = Field("", max_length=40)
@@ -1633,16 +1635,15 @@ class SubBulkIn(BaseModel):
 
 @app.post("/api/admin/submissions/bulk")
 async def bulk_submissions(b: SubBulkIn, _=Depends(admin)):
-    if b.action == "approve_all_pending":
-        targets = [r["id"] for r in q("SELECT id FROM submissions WHERE status='pending' ORDER BY id")]
-    else:
-        targets = [int(x) for x in b.ids if int(x) > 0]
+    targets = [int(x) for x in b.ids if int(x) > 0]
+    if len(targets) != 1:
+        raise HTTPException(400, "Mỗi yêu cầu chỉ xử lý một đóng góp.")
     done = 0
     for sid in targets:
         s = q("SELECT * FROM submissions WHERE id=?", (sid,), one=True)
         if not s:
             continue
-        if b.action in ("approve_selected", "approve_all_pending"):
+        if b.action == "approve_selected":
             if s.get("status") != "pending":
                 continue
             dl_combined = _norm_drive_links(
