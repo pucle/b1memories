@@ -31,6 +31,7 @@ if(!gate||!form)return;
 let gToken='';
 try{gToken=localStorage.getItem(STORE_KEY)||''}catch(e){}
 let queue=[]; // [{id, kind, file, workingFile, url, thumbBlob, thumbUrl, duration, width, height, preset, caption, status, statusText, pct, bytesDone, bytesTotal, uploadId, offset}]
+const MAX_UPLOAD_FILES = 40;
 let seq=0;
 let gsiRendered=false;
 let vtPromise=null;
@@ -255,64 +256,173 @@ function renderQueue(){
   });
 }
 
-async function addFiles(fileList){
-  msgEl.textContent='';
-  const imgTypes=['image/jpeg','image/png','image/webp'];
-  const vidTypes=['video/mp4','video/quicktime','video/webm'];
-  let skipped=0;
-  for(const f of Array.from(fileList||[])){
-    const isImg=imgTypes.includes(f.type)||/\.(jpe?g|png|webp)$/i.test(f.name);
-    const isVid=vidTypes.includes(f.type)||/\.(mp4|mov|webm)$/i.test(f.name);
-    if(!isImg&&!isVid){skipped++;continue}
-    if(isImg&&f.size>6*1024*1024){skipped++;continue}
-    if(isVid&&f.size>200*1024*1024){skipped++;continue}
-    const item={
-      id:++seq,
-      kind:isVid?'video':'photo',
-      file:f,
-      workingFile:null,
-      url:isImg?URL.createObjectURL(f):'',
-      thumbBlob:null,
-      thumbUrl:'',
-      duration:0,width:0,height:0,
-      preset:isVid&&(f.size>18*1024*1024)?'balanced':'original',
-      caption:'',
-      status:'ready',
-      statusText:isVid?'Đang đọc metadata video…':'Sẵn sàng',
-      pct:0,bytesDone:0,bytesTotal:f.size,
-      uploadId:'',offset:0,compressedSize:0
+async function addFiles(fileList) {
+  msgEl.textContent = '';
+
+  const imgTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  const vidTypes = ['video/mp4', 'video/quicktime', 'video/webm'];
+
+  const incoming = Array.from(fileList || []);
+
+  // Chỉ nhận tối đa 40 file trong toàn bộ queue.
+  const remaining = Math.max(0, MAX_UPLOAD_FILES - queue.length);
+
+  if (incoming.length > remaining) {
+    const rejected = incoming.length - remaining;
+
+    msgEl.textContent =
+      `Bạn đã chọn ${incoming.length} file nhưng chỉ còn nhận được ${remaining} file. ` +
+      `Hệ thống đã bỏ qua ${rejected} file vượt giới hạn. Tối đa ${MAX_UPLOAD_FILES} file mỗi lượt.`;
+  }
+
+  // Chỉ lấy những file đầu tiên còn chỗ trong queue.
+  const selected = incoming.slice(0, remaining);
+
+  if (!selected.length) {
+    if (queue.length >= MAX_UPLOAD_FILES) {
+      msgEl.textContent =
+        `Đã đạt giới hạn ${MAX_UPLOAD_FILES} file. Hãy xóa file khỏi danh sách trước khi thêm mới.`;
+    }
+
+    fileInput.value = '';
+    return;
+  }
+
+  let skipped = 0;
+
+  for (const f of selected) {
+    const isImg =
+      imgTypes.includes(f.type) ||
+      /\.(jpe?g|png|webp)$/i.test(f.name);
+
+    const isVid =
+      vidTypes.includes(f.type) ||
+      /\.(mp4|mov|webm)$/i.test(f.name);
+
+    if (!isImg && !isVid) {
+      skipped++;
+      continue;
+    }
+
+    if (isImg && f.size > 6 * 1024 * 1024) {
+      skipped++;
+      continue;
+    }
+
+    if (isVid && f.size > 200 * 1024 * 1024) {
+      skipped++;
+      continue;
+    }
+
+    const item = {
+      id: ++seq,
+      kind: isVid ? 'video' : 'photo',
+      file: f,
+      workingFile: null,
+      url: isImg ? URL.createObjectURL(f) : '',
+      thumbBlob: null,
+      thumbUrl: '',
+      duration: 0,
+      width: 0,
+      height: 0,
+      preset: isVid && f.size > 18 * 1024 * 1024
+        ? 'balanced'
+        : 'original',
+      caption: '',
+      status: 'ready',
+      statusText: isVid
+        ? 'Đang đọc metadata video…'
+        : 'Sẵn sàng',
+      pct: 0,
+      bytesDone: 0,
+      bytesTotal: f.size,
+      uploadId: '',
+      offset: 0,
+      compressedSize: 0
     };
+
     queue.push(item);
     renderQueue();
-    if(isVid){
-      try{
-        const vt=await loadVideoTools();
-        const info=await vt.probeVideo(f);
-        item.duration=info.duration;
-        item.width=info.width;
-        item.height=info.height;
-        item.thumbBlob=info.thumbBlob;
-        item.thumbUrl=info.thumbUrl;
-        item.statusText='Sẵn sàng';
-      }catch(err){
-        item.statusText='Không tạo được ảnh xem trước (vẫn gửi được)';
+
+    if (isVid) {
+      try {
+        const vt = await loadVideoTools();
+        const info = await vt.probeVideo(f);
+
+        item.duration = info.duration;
+        item.width = info.width;
+        item.height = info.height;
+        item.thumbBlob = info.thumbBlob;
+        item.thumbUrl = info.thumbUrl;
+        item.statusText = 'Sẵn sàng';
+      } catch (err) {
+        item.statusText =
+          'Không tạo được ảnh xem trước (vẫn gửi được)';
       }
+
       renderQueue();
     }
   }
-  if(skipped){
-    msgEl.textContent=`Đã bỏ qua ${skipped} tệp không hỗ trợ hoặc vượt giới hạn dung lượng.`;
+
+  if (skipped) {
+    msgEl.textContent =
+      `Đã bỏ qua ${skipped} file không hỗ trợ hoặc vượt giới hạn dung lượng.`;
   }
-  fileInput.value='';
+
+  fileInput.value = '';
   renderQueue();
 }
 
-dropZone.addEventListener('click',()=>fileInput.click());
-dropZone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileInput.click()}});
-fileInput.addEventListener('change',()=>addFiles(fileInput.files));
-['dragenter','dragover'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.add('is-over')}));
-['dragleave','drop'].forEach(ev=>dropZone.addEventListener(ev,e=>{e.preventDefault();dropZone.classList.remove('is-over')}));
-dropZone.addEventListener('drop',e=>{e.preventDefault();dropZone.classList.remove('is-over');if(e.dataTransfer&&e.dataTransfer.files)addFiles(e.dataTransfer.files)});
+dropZone.addEventListener('click', () => {
+  if (queue.length >= MAX_UPLOAD_FILES) {
+    msgEl.textContent =
+      `Đã đạt giới hạn ${MAX_UPLOAD_FILES} file. Hãy xóa file khỏi danh sách trước khi thêm mới.`;
+    return;
+  }
+
+  fileInput.click();
+});
+
+dropZone.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+
+    if (queue.length >= MAX_UPLOAD_FILES) {
+      msgEl.textContent =
+        `Đã đạt giới hạn ${MAX_UPLOAD_FILES} file. Hãy xóa file khỏi danh sách trước khi thêm mới.`;
+      return;
+    }
+
+    fileInput.click();
+  }
+});
+
+fileInput.addEventListener('change', () => {
+  addFiles(fileInput.files);
+});
+
+['dragenter', 'dragover'].forEach(ev => {
+  dropZone.addEventListener(ev, e => {
+    e.preventDefault();
+    dropZone.classList.add('is-over');
+  });
+});
+
+['dragleave', 'drop'].forEach(ev => {
+  dropZone.addEventListener(ev, e => {
+    e.preventDefault();
+    dropZone.classList.remove('is-over');
+  });
+});
+
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('is-over');
+
+  if (e.dataTransfer && e.dataTransfer.files) {
+    addFiles(e.dataTransfer.files);
+  }
+});
 
 // Upload phân mảnh resumable (giữ offset nếu lỗi tạm thời, thử lại chunk tự động)
 async function uploadItemChunked(item){

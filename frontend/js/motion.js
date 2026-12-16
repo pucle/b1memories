@@ -7,7 +7,7 @@ QOFF=qs.get('motion')==='off',QLITE=qs.get('motion')==='lite',QNODEG=qs.get('deg
 const rP=()=>{try{return localStorage.getItem('b1-motion')}catch(e){return null}},
 sP=v=>{try{localStorage.setItem('b1-motion',v)}catch(e){}};
 
-let on=!QOFF&&!RM&&(rP()?rP()!=='off':true);
+let on=!QOFF&&!RM;
 let liteMode=QLITE||RM;
 if(liteMode)R.setAttribute('data-motion','lite');
 let idleDeg=false,pau=D.hidden,fps=60,lowT=0,scrollP=0,curFrame='01/17',lastY=scrollY,lastT=performance.now();

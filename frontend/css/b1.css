@@ -1330,11 +1330,10 @@ body .btn.pri { background: var(--wine); border-color: var(--wine-deep); color: 
 .sp-groups { display: grid; gap: 14px; }
 .sp-group-h { font-family: var(--font-display); font-size: 1rem; text-transform: uppercase; color: var(--wine); margin-bottom: 6px; }
 
-html[data-motion="lite"] .m-idle,
-html[data-motion="lite"] .m-idle *,
+html[data-motion="lite"] .m-idle:not(.b1-foot-ticker),
+html[data-motion="lite"] .m-idle:not(.b1-foot-ticker) *,
 html[data-motion="lite"] .say-track,
 html[data-motion="lite"] .hero-vert-track,
-html[data-motion="lite"] .b1-foot-track,
 html[data-motion="lite"] .film-ticker-track {
   animation: none !important;
 }
@@ -1498,6 +1497,11 @@ body.menu-open .m-prog { display: none; }
   font-family: var(--font-display); font-weight: 700; font-size: clamp(1.2rem, 2.2vw, 1.8rem);
   line-height: 1.28; letter-spacing: .06em; text-transform: uppercase; color: var(--wine);
   animation: m-marq-l 38s linear infinite;
+  will-change: transform;
+}
+.b1-foot-track span { flex: none; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) {
+  .b1-foot-track { animation: none; }
 }
 body.tone-dark .b1-foot-track,
 body[data-atmos="darkroom"] .b1-foot-track,
@@ -2557,11 +2561,10 @@ dialog.prof-dlg::backdrop { background: rgba(20, 11, 10, .72); }
 .sp-groups { display: grid; gap: 14px; }
 .sp-group-h { font-family: var(--font-display); font-size: 1rem; text-transform: uppercase; color: var(--wine); margin-bottom: 6px; }
 
-html[data-motion="lite"] .m-idle,
-html[data-motion="lite"] .m-idle *,
+html[data-motion="lite"] .m-idle:not(.b1-foot-ticker),
+html[data-motion="lite"] .m-idle:not(.b1-foot-ticker) *,
 html[data-motion="lite"] .say-track,
 html[data-motion="lite"] .hero-vert-track,
-html[data-motion="lite"] .b1-foot-track,
 html[data-motion="lite"] .film-ticker-track {
   animation: none !important;
 }
@@ -2890,11 +2893,10 @@ body.tone-envelope { background: #F6ECE4; color: var(--ink); }
 .sp-groups { display: grid; gap: 14px; }
 .sp-group-h { font-family: var(--font-display); font-size: 1rem; text-transform: uppercase; color: var(--wine); margin-bottom: 6px; }
 
-html[data-motion="lite"] .m-idle,
-html[data-motion="lite"] .m-idle *,
+html[data-motion="lite"] .m-idle:not(.b1-foot-ticker),
+html[data-motion="lite"] .m-idle:not(.b1-foot-ticker) *,
 html[data-motion="lite"] .say-track,
 html[data-motion="lite"] .hero-vert-track,
-html[data-motion="lite"] .b1-foot-track,
 html[data-motion="lite"] .film-ticker-track {
   animation: none !important;
 }
